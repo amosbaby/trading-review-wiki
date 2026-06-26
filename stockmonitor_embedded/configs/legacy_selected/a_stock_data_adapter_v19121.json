@@ -1,0 +1,197 @@
+{
+  "version": "V19.12.1_ASTOCK_DATA_ADAPTER_INTEGRATION_PRO",
+  "enabled": true,
+  "mode": "adapter_layer_only",
+  "hard_filter_enabled": false,
+  "auto_network_fetch": false,
+  "request_policy": {
+    "do_not_high_frequency_request": true,
+    "prefer_local_cache_first": true,
+    "network_fetch_requires_manual_enable": true,
+    "timeout_seconds": 4,
+    "min_interval_seconds": 180
+  },
+  "optional_dependencies": [
+    "mootdx",
+    "requests",
+    "pandas"
+  ],
+  "a_stock_data_project_url": "https://github.com/simonlin1212/a-stock-data",
+  "data_groups": [
+    {
+      "key": "kline",
+      "name_cn": "多周期K线",
+      "priority": "P0",
+      "main_sources": [
+        "mootdx",
+        "腾讯财经",
+        "本地缓存"
+      ],
+      "target_pages": [
+        "专业图表",
+        "K线择时",
+        "事件缠论",
+        "量化撤退"
+      ],
+      "use_cn": "增强真实K线、分钟K、日周月K、缠论中枢、指标共振。",
+      "gate_cn": "若K线源不可用，K线择时只能显示缓存/代理，不参与强右侧确认。",
+      "cache_subdir": "kline",
+      "example_file": "kline.example.json"
+    },
+    {
+      "key": "quote_orderbook",
+      "name_cn": "实时报价/五档盘口/逐笔",
+      "priority": "P0",
+      "main_sources": [
+        "mootdx",
+        "腾讯财经",
+        "本地缓存"
+      ],
+      "target_pages": [
+        "早盘作战台",
+        "专业图表",
+        "中军承接",
+        "放量滞涨"
+      ],
+      "use_cn": "识别竞价强弱、均价线承接、盘口卖压、冲高回落。",
+      "gate_cn": "盘口不足时，只做盘后复盘，不做盘中微结构判断。",
+      "cache_subdir": "quote_orderbook",
+      "example_file": "quote_orderbook.example.json"
+    },
+    {
+      "key": "stock_fundflow",
+      "name_cn": "个股资金流",
+      "priority": "P0",
+      "main_sources": [
+        "东方财富",
+        "本地缓存"
+      ],
+      "target_pages": [
+        "持仓跟踪",
+        "量化撤退",
+        "首板雷达",
+        "AI综合复盘"
+      ],
+      "use_cn": "判断核心中军是否被资金兑现、后排是否只是短线脉冲。",
+      "gate_cn": "资金流缺失时，不对个股资金撤退下硬结论。",
+      "cache_subdir": "fundflow",
+      "example_file": "stock_fundflow.example.json"
+    },
+    {
+      "key": "theme_mapping",
+      "name_cn": "板块归属/题材映射",
+      "priority": "P0",
+      "main_sources": [
+        "同花顺热点",
+        "东方财富概念",
+        "本地题材字典"
+      ],
+      "target_pages": [
+        "主线资金",
+        "概念资金流",
+        "首板雷达",
+        "持仓早报"
+      ],
+      "use_cn": "把个股映射到题材、产业链和主线，提升观察池分层质量。",
+      "gate_cn": "题材映射不足时，只显示未归类，不强行贴概念。",
+      "cache_subdir": "theme_mapping",
+      "example_file": "theme_mapping.example.json"
+    },
+    {
+      "key": "dragon_tiger",
+      "name_cn": "龙虎榜/席位行为",
+      "priority": "P1",
+      "main_sources": [
+        "东方财富",
+        "交易所披露",
+        "本地导入"
+      ],
+      "target_pages": [
+        "资金参与者",
+        "量化A杀",
+        "高标风险",
+        "复盘归因"
+      ],
+      "use_cn": "解释游资接力、机构趋势、量化席位、隔日兑现风险。",
+      "gate_cn": "龙虎榜数据不足时，不猜测席位身份，只提示待核验。",
+      "cache_subdir": "dragon_tiger",
+      "example_file": "dragon_tiger.example.json"
+    },
+    {
+      "key": "announcements",
+      "name_cn": "公告/澄清/风险事件",
+      "priority": "P0",
+      "main_sources": [
+        "巨潮资讯",
+        "交易所公告",
+        "新浪公告",
+        "本地导入"
+      ],
+      "target_pages": [
+        "证据链雷达",
+        "持仓早报",
+        "私有知识核验",
+        "AI复盘"
+      ],
+      "use_cn": "核验合作、订单、收入占比、澄清、减持、问询、业绩雷。",
+      "gate_cn": "公告未接入时，社区/截图观点默认只作为待核验观点。",
+      "cache_subdir": "announcements",
+      "example_file": "announcements.example.jsonl"
+    },
+    {
+      "key": "finance_f10",
+      "name_cn": "财报/F10/估值财务",
+      "priority": "P1",
+      "main_sources": [
+        "F10",
+        "财报三表",
+        "季报快照",
+        "本地导入"
+      ],
+      "target_pages": [
+        "业绩合理性",
+        "概念真实性",
+        "持仓早报",
+        "AI复盘"
+      ],
+      "use_cn": "判断题材涨幅是否有收入、毛利率、订单和业绩弹性支撑。",
+      "gate_cn": "财报缺失时，不做业绩兑现结论，只提示待财报验证。",
+      "cache_subdir": "finance_f10",
+      "example_file": "finance_f10.example.json"
+    },
+    {
+      "key": "margin_unlock",
+      "name_cn": "两融/解禁/股东户数/大宗",
+      "priority": "P1",
+      "main_sources": [
+        "东方财富",
+        "交易所",
+        "本地导入"
+      ],
+      "target_pages": [
+        "筹码风险",
+        "杠杆资金",
+        "持仓早报",
+        "复盘命中率"
+      ],
+      "use_cn": "识别杠杆资金、解禁压力、股东户数变化、大宗交易扰动。",
+      "gate_cn": "筹码数据缺失时，不做筹码压力硬判断。",
+      "cache_subdir": "margin_unlock",
+      "example_file": "margin_unlock.example.json"
+    }
+  ],
+  "safety_cn": [
+    "AStockData适配器只是底层数据增强，不替代现有StockMonitor判断框架。",
+    "外部源不作为唯一事实源，必须进入数据完整性体检和实盘置信闸门。",
+    "默认不高频联网抓取，优先读取本地缓存；网络抓取需要手动开启。",
+    "未核验公告/财报/龙虎榜信息不进入右侧观察加分。",
+    "不连接券商、不读取账户、不自动下单。"
+  ],
+  "created_at": "2026-06-07 00:52:56",
+  "local_project_paths": [
+    "external/a-stock-data",
+    "a-stock-data",
+    "../a-stock-data"
+  ],
+  "updated_at": "2026-06-07 09:30:09"
+}

@@ -1,0 +1,26 @@
+{
+  "version": "V19.12.8_ASHARE_MASTER_INTELLIGENCE_PRO",
+  "mode": "personal_private_master_intelligence",
+  "hard_filter_enabled": false,
+  "auto_order_enabled": false,
+  "default_home": "今日作战台/全市场预判",
+  "data_gate_policy": {
+    "missing_data_blocks_hard_conclusion": true,
+    "stale_data_downgrades_confidence": true,
+    "cache_fallback_allowed": true,
+    "ai_must_show_data_gaps": true
+  },
+  "snapshot_policy": {
+    "save_standard_snapshot_before_close": true,
+    "keep_light_snapshot_forever": true,
+    "compress_old_full_snapshot_days": 90
+  },
+  "safety_cn": [
+    "所有结论先过数据置信闸门，缺失数据不伪装成中性。",
+    "持仓/自选只做相关风险与机会提示，不读取真实账户。",
+    "私有知识是认知增强库，不是硬买卖条件库。",
+    "AI综合复盘必须标注观点、事实、待核验与失效条件。",
+    "不连接券商、不读取账户、不自动下单。"
+  ],
+  "created_at": "2026-06-07 01:27:41"
+}

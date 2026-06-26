@@ -1,0 +1,32 @@
+{
+  "enabled": true,
+  "default_provider": "local_template",
+  "default_task": "comprehensive",
+  "request_timeout_seconds": 90,
+  "max_context_rows": 24,
+  "providers": {
+    "local_template": {
+      "type": "local_template",
+      "display_name": "本地规则模板",
+      "enabled": true,
+      "note_cn": "默认模式，不联网、不调用外部大模型，盘中最稳。"
+    },
+    "openai_compatible": {
+      "type": "openai_compatible",
+      "display_name": "外部OpenAI兼容接口",
+      "enabled": false,
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-v4-flash",
+      "api_key_env": "STOCKMONITOR_AI_API_KEY",
+      "note_cn": "Base URL 可填平台根地址、/v1 地址或完整 /chat/completions 端点；系统会自动兼容 /chat/completions 与 /v1/chat/completions；DeepSeek 默认建议 deepseek-v4-flash。"
+    },
+    "ollama_local": {
+      "type": "ollama_chat",
+      "display_name": "本地Ollama模型",
+      "enabled": false,
+      "base_url": "http://127.0.0.1:11434/api/chat",
+      "model": "qwen2.5:7b",
+      "note_cn": "本机启动 Ollama 后可启用，适合离线研究。"
+    }
+  }
+}

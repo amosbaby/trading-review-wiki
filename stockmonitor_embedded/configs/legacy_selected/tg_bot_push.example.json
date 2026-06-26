@@ -1,0 +1,24 @@
+{
+  "schema": "v19_9_1_tg_bot_push_config_1",
+  "enabled": false,
+  "auto_send": false,
+  "bot_token": "123456789:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "chat_id": "123456789 或 -100xxxxxxxxxx",
+  "api_base": "https://api.telegram.org",
+  "parse_mode": "",
+  "disable_web_page_preview": true,
+  "network_timeout_seconds": 8,
+  "dedupe_minutes": 30,
+  "min_level_cn": "强提醒",
+  "auto_send_levels_cn": [
+    "强提醒",
+    "摘要推送"
+  ],
+  "quiet_hours": {
+    "enabled": false,
+    "start": "21:30",
+    "end": "08:45"
+  },
+  "safe_policy_cn": "只推送复盘、盯盘、观察、验证和风险提醒；不连接券商、不读取账户、不自动下单。",
+  "how_to_get_chat_id_cn": "创建 Bot 后先给 Bot 发一条消息，再调用本系统的 读取最近会话 或 Telegram getUpdates 获取 chat_id。"
+}

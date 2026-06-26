@@ -1,0 +1,12 @@
+{
+  "schema": "v19_9_3_thinktank_replay_deduction_1",
+  "target_shrink_stabilize_yuan": 2500000000000,
+  "low_liquidity_yuan": 1000000000000,
+  "normal_liquidity_yuan": 1500000000000,
+  "active_liquidity_yuan": 2000000000000,
+  "high_active_yuan": 2500000000000,
+  "panic_or_overheat_yuan": 3000000000000,
+  "shrink_good_pct_min": -32,
+  "shrink_good_pct_max": -8,
+  "risk_disclaimer_cn": "只输出复盘、观察、验证、降权和放弃条件；不输出买入/卖出/荐股指令。"
+}

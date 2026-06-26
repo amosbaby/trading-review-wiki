@@ -1,0 +1,9 @@
+{
+  "说明": "复制为 manual_confirmations.json 后维护。用于人工确认S1/S2业务逻辑、降级/剔除和待核查。",
+  "600000": {
+    "status": "confirmed / pending / rejected / downgrade",
+    "logic_note": "为什么符合或不符合你的交易逻辑",
+    "evidence_note": "公告/年报/互动/产业链证据",
+    "updated_at": "2026-01-01T09:00:00"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "version": "V19.10.9_KLINE_EVENT_CHAN_QUANT_TIMING_PRO",
+  "updated_at": "2026-06-02 13:20:45",
+  "indicator_params": {
+    "kdj": {
+      "n": 40,
+      "m1": 20,
+      "m2": 2,
+      "usage_cn": "低位/中位金叉只作为右侧转强触发，不单独等于买点。"
+    },
+    "wr": {
+      "short": 21,
+      "long": 42,
+      "observe_zone": [
+        88,
+        100
+      ],
+      "launch_zone": [
+        70,
+        85
+      ],
+      "exit_zone": [
+        0,
+        20
+      ],
+      "usage_cn": "双周期90附近为超卖观察；回落到80附近为修复确认；21值15-20附近进入过热/离场预警。"
+    },
+    "cci": {
+      "n": 5,
+      "observe_level": -100,
+      "usage_cn": "上升结构中的CCI(5)-100附近为回踩观察；重新上穿-100更偏右侧。"
+    },
+    "rsi": {
+      "n": 14,
+      "percentile_days": 250,
+      "extreme_percentile": 10,
+      "usage_cn": "不用固定阈值，优先看过去一年/半年历史分位极值。"
+    }
+  },
+  "chan_rules": {
+    "center_min_bars": 9,
+    "third_buy_cn": "离开中枢后回踩不破中枢上沿，再次转强，且主线/资金/证据链不过闸。",
+    "divergence_cn": "价格新高但成交额、MACD面积或相对强度未创新高，标记背驰风险。",
+    "invalid_cn": "跌破中枢下沿、主线退潮、公告证伪或中军失守则放弃观察。"
+  },
+  "preopen_tracking": {
+    "enabled": true,
+    "scan_time_cn": "开盘前/启动后自动扫描",
+    "push_levels": [
+      "高",
+      "中"
+    ],
+    "negative_keywords": [
+      "澄清",
+      "未合作",
+      "暂无",
+      "减持",
+      "问询",
+      "处罚",
+      "预亏",
+      "亏损",
+      "解禁",
+      "立案",
+      "监管",
+      "收入占比低",
+      "尚处认证"
+    ],
+    "positive_keywords": [
+      "中标",
+      "订单",
+      "回购",
+      "增持",
+      "预增",
+      "扭亏",
+      "合作",
+      "扩产",
+      "涨价",
+      "获批",
+      "突破",
+      "量产",
+      "供货"
+    ],
+    "neutral_keywords": [
+      "调研",
+      "互动",
+      "业绩说明",
+      "会议",
+      "纪要",
+      "传闻",
+      "媒体"
+    ]
+  },
+  "risk_control": {
+    "no_auto_trade": true,
+    "right_side_first": true,
+    "must_pass_gates": [
+      "市场环境",
+      "主线资金",
+      "事件证据",
+      "K线结构",
+      "指标触发",
+      "风险排除"
+    ],
+    "output_words": [
+      "进入观察",
+      "低吸观察",
+      "突破验证",
+      "右侧观察成立",
+      "背驰风险",
+      "离场预警",
+      "放弃观察"
+    ]
+  }
+}

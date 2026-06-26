@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-06-02 15:00:00",
+  "source": "手工导入/你的数据源",
+  "items": [
+    {
+      "name": "铜",
+      "price": "待填",
+      "change_pct": null,
+      "industry_map": "电力设备/PCB/新能源"
+    },
+    {
+      "name": "黄金",
+      "price": "待填",
+      "change_pct": null,
+      "industry_map": "贵金属/避险"
+    },
+    {
+      "name": "原油",
+      "price": "待填",
+      "change_pct": null,
+      "industry_map": "石化/化工/通胀"
+    }
+  ]
+}

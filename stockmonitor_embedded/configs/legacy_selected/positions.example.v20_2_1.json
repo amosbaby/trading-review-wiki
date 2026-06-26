@@ -1,0 +1,7 @@
+{
+  "version": "V20_2_10_POSITIONS_EXAMPLE",
+  "positions": [
+    {"code": "300308", "name": "中际旭创", "shares": 100, "cost": 1100.0, "note": "示例，不代表真实持仓"}
+  ],
+  "note_cn": "把本文件复制为 positions.json 并修改为自己的持仓；系统只读取本地文件，不连接券商。"
+}

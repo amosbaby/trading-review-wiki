@@ -1,0 +1,7 @@
+{
+  "schema": "v19_7_commercial_launch_1",
+  "audit_enabled": true,
+  "log_path": "stockmonitor_runtime/audit/usage_log.jsonl",
+  "retention_days": 180,
+  "masking_cn": "审计只记录页面、接口、租户、用户标识和时间；不采集券商账号、交易密码或个人资金账户。"
+}

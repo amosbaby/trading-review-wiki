@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "mode": "single_stock_manual_only",
+  "timeout_seconds": 2.0,
+  "cache_max_age_hours": 12,
+  "policy_cn": "A股全栈数据工具包只作为单票深度调研/证据增强层；不替换主行情，不批量扫描全市场，不构成投资建议。",
+  "priority_sources_cn": [
+    "公告/澄清/减持/解禁风险",
+    "研报/一致预期/估值",
+    "财报三表/ROE/现金流",
+    "资金流/龙虎榜/机构席位",
+    "两融/股东户数/筹码集中",
+    "新闻与社区线索"
+  ]
+}

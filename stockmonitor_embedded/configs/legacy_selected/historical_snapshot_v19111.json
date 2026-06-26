@@ -1,0 +1,23 @@
+{
+  "version": "V19.11.1_HISTORICAL_SNAPSHOT_SPACE_MANAGER_PRO",
+  "updated_at": "2026-06-03 01:25:47",
+  "default_mode": "standard",
+  "max_total_mb": 10240,
+  "light_keep_days": 3650,
+  "standard_keep_days": 730,
+  "full_keep_days": 90,
+  "raw_log_keep_days": 30,
+  "auto_zip_older_days": 30,
+  "keep_pdf_days": 730,
+  "snapshot_modes": {
+    "light": "轻量快照：结构化摘要、观察池、持仓自选、风险、源池、TG摘要。",
+    "standard": "标准快照：轻量内容 + PDF完整复盘报告 + 私有知识索引，默认推荐。",
+    "full": "完整快照：标准内容 + 脱敏状态切片 + 配置脱敏备份，只在重要交易日保存。"
+  },
+  "space_policy_cn": [
+    "轻量快照建议长期保存。",
+    "标准快照默认保留两年。",
+    "完整快照只在关键交易日保存，默认保留90天。",
+    "超过空间上限时，优先压缩旧快照和清理旧日志，不删除核心JSON。"
+  ]
+}

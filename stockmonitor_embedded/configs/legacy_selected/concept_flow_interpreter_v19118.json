@@ -1,0 +1,33 @@
+{
+  "version": "V19.11.8_CONCEPT_FLOW_INTERPRETER_FIRST_BOARD_RADAR_PRO",
+  "enabled": true,
+  "top_n_first_board": 10,
+  "strong_theme_limit": 8,
+  "limit_up_pct_threshold": 9.7,
+  "exclude_st": true,
+  "exclude_beijing": true,
+  "hard_filter_enabled": false,
+  "first_board_as_observation_only": true,
+  "methodology_cn": [
+    "先看净流入与净流出：资金流入靠前说明获得关注，流出靠前说明撤离或切换，两个方向要结合看。",
+    "再看日内回放：单一快照容易误判，连续多个时点保持强势才说明主线持续性更好。",
+    "结合集中度理解盘面：资金高度集中说明抱团明显；资金分散说明主线不清、轮动更快。",
+    "资金流只用于板块层面的观察，不等于个股买点，必须结合中军承接、题材生命周期、证据链和K线结构。"
+  ],
+  "safety_cn": [
+    "题材资金流只做主线观察和复盘依据，不直接生成买卖结论。",
+    "首板雷达只筛选主线内的次日观察样本，不等于推荐买入。",
+    "未核验事实、社区观点、截图知识不进入硬性加分。",
+    "仍需结合公告、财报、产业逻辑、K线结构、早盘验证和人工确认。"
+  ],
+  "state_tags_cn": [
+    "持续主线",
+    "脉冲题材",
+    "尾盘回流",
+    "资金撤退",
+    "抱团集中",
+    "混乱轮动",
+    "风险收缩"
+  ],
+  "updated_at": "2026-06-05 00:35:12"
+}

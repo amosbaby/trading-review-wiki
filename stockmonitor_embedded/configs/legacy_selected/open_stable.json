@@ -1,0 +1,13 @@
+{
+  "version": "Round3A-2.2",
+  "fast_start": true,
+  "default_page": "一屏盯盘",
+  "auto_refresh_mode": "light_only",
+  "manual_heavy_refresh": true,
+  "right_side_only": true,
+  "no_left_side": true,
+  "keep_main_bucket_premium": true,
+  "no_level2_upgrade": true,
+  "market_cache_warn_seconds": 300,
+  "market_cache_deep_seconds": 900
+}

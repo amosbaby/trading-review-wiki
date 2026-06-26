@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "version": "V20.2.12",
+  "updated_at": "2026-06-23T11:36:39",
+  "items": [],
+  "errors": [
+    "etf_quote:RemoteDisconnected:Remote end closed connection without response"
+  ],
+  "source_type": "public_auto_crawl_no_level2"
+}

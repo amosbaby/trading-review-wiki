@@ -1,0 +1,38 @@
+{
+  "version": "V19.8.0_HIGH_LEVEL_EMOTION_EXIT_RADAR_PRO",
+  "enabled": true,
+  "trend_filter": {
+    "prefer_above_ma144": true,
+    "prefer_above_ma233": true,
+    "weekly_ma_fast": 10,
+    "weekly_ma_slow": 30
+  },
+  "rsi": {
+    "period": 14,
+    "strong_zone": 70,
+    "reduce_line": 60,
+    "extreme_zone": 82
+  },
+  "wr": {
+    "fast": 21,
+    "slow": 42,
+    "oversold": 90,
+    "right_confirm": 80,
+    "high_strength_exit_watch": 20
+  },
+  "kdj": {
+    "n": 40,
+    "k_smooth": 20,
+    "d_smooth": 2
+  },
+  "gap": {
+    "min_gap_pct": 1.0,
+    "max_lookback_days": 12
+  },
+  "high_level": {
+    "min_high_pct": 7.0,
+    "leak_turnover_pct": 22,
+    "leak_amount_yuan": 1500000000
+  },
+  "policy_cn": "所有指标只用于复盘/盯盘/纪律提醒。指标必须叠加市场状态、题材周期、资金行为、位置与计划，不能单独作为买卖依据。"
+}

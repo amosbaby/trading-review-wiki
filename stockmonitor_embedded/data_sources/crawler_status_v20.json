@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "version": "V20.2.12",
+  "running": false,
+  "started_at": "2026-06-23T11:36:36",
+  "finished_at": "2026-06-23T11:36:40",
+  "targets": [
+    "finflow",
+    "external_linkage",
+    "etf_margin",
+    "dragon_tiger",
+    "risk_events",
+    "futures_materials",
+    "microstructure"
+  ],
+  "results": [
+    {
+      "target": "finflow",
+      "ok": false,
+      "count": 0,
+      "path": "D:\\stockmonitor_v1_prototype\\data\\concept_flow\\2026-06-23\\latest.json",
+      "slice_path": "D:\\stockmonitor_v1_prototype\\data\\concept_flow\\2026-06-23\\1136.public.json",
+      "errors": [
+        "概念:RemoteDisconnected:Remote end closed connection without response",
+        "行业:RemoteDisconnected:Remote end closed connection without response"
+      ],
+      "elapsed_ms": 2300
+    },
+    {
+      "target": "external_linkage",
+      "ok": true,
+      "count": 9,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\external_linkage.auto.json",
+      "errors": [],
+      "elapsed_ms": 234
+    },
+    {
+      "target": "etf_margin",
+      "ok": false,
+      "count": 0,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\etf_margin.auto.json",
+      "errors": [
+        "etf_quote:RemoteDisconnected:Remote end closed connection without response"
+      ],
+      "elapsed_ms": 1327
+    },
+    {
+      "target": "dragon_tiger",
+      "ok": false,
+      "count": 0,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\dragon_tiger.auto.json",
+      "errors": [],
+      "elapsed_ms": 157
+    },
+    {
+      "target": "risk_events",
+      "ok": true,
+      "count": 5,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\risk_events.auto.jsonl",
+      "errors": [],
+      "elapsed_ms": 247
+    },
+    {
+      "target": "futures_materials",
+      "ok": true,
+      "count": 12,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\futures_materials.auto.json",
+      "errors": [],
+      "elapsed_ms": 89
+    },
+    {
+      "target": "microstructure",
+      "ok": true,
+      "count": 120,
+      "path": "D:\\stockmonitor_v1_prototype\\data_sources\\microstructure.auto.json",
+      "errors": [],
+      "elapsed_ms": 6
+    }
+  ],
+  "success_count": 4,
+  "safety_cn": "公开数据自动采集；不含Level-2；不连接券商；失败不阻塞系统。"
+}

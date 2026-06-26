@@ -1,0 +1,27 @@
+{
+  "version": "V19.13.0_REAL_TIME_MARKET_COMMAND_CENTER_PRO",
+  "mode": "personal_private_real_time_command_center",
+  "auto_order_enabled": false,
+  "broker_api_enabled": false,
+  "hard_prediction_enabled": false,
+  "default_warning_level": "orange",
+  "data_gate": {
+    "hard_conclusion_requires_realtime_market": true,
+    "stale_data_forbidden_for_intraday_decision": true,
+    "missing_microstructure_downgrade_to_observation": true,
+    "ai_output_must_show_support_risk_gap": true
+  },
+  "alert_level_policy": {
+    "red": "直接影响持仓/主线撤退/公告证伪/高标负反馈/系统性风险",
+    "orange": "需要盘中验证的风格变化、题材分歧、数据缺口、资金切换",
+    "blue": "知识记录、复盘参考、低影响线索"
+  },
+  "safety_cn": [
+    "系统只做复盘、盯盘、验证、提醒和人工决策辅助。",
+    "不连接券商、不读取账户、不自动下单。",
+    "盘口、资金流、公告、财报等数据缺失时，禁止输出硬结论。",
+    "私有知识和大佬观点只作为认知增强，不作为硬买卖条件。",
+    "所有预判都必须给出验证条件和失效条件。"
+  ],
+  "created_at": "2026-06-07 05:20:04"
+}

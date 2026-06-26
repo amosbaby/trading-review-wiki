@@ -1,0 +1,51 @@
+{
+  "version": "V19.11.7_CONCEPT_FLOW_DATASOURCE_REPLAY_PRO",
+  "enabled": true,
+  "fetch_on_state_load": true,
+  "cache_ttl_seconds": 300,
+  "timeout_seconds": 4.0,
+  "base_url": "https://fin-flow.lingsbot.online/",
+  "date_param": "date",
+  "top_n": 10,
+  "max_frames": 240,
+  "request_interval_seconds": 180,
+  "write_auto_file": true,
+  "allow_proxy_from_local_market": true,
+  "allow_external_fetch": true,
+  "headers": {
+    "User-Agent": "Mozilla/5.0 StockMonitor Personal Workbench V19.11.7",
+    "Accept": "text/html,application/json,text/plain,*/*"
+  },
+  "known_endpoint_templates": [
+    "{base}/api/flow?date={date}",
+    "{base}/api/concept-flow?date={date}",
+    "{base}/api/flows?date={date}",
+    "{base}/api/day?date={date}",
+    "{base}/api/snapshots?date={date}",
+    "{base}/api/replay?date={date}",
+    "{base}/data/{date}.json",
+    "{base}/data/flow/{date}.json",
+    "{base}/snapshots/{date}.json",
+    "{base}/_data/{date}.json"
+  ],
+  "manual_file_patterns": [
+    "{date}.json",
+    "{date}.auto.json",
+    "fin_flow_{date}.json",
+    "concept_flow_{date}.json",
+    "latest.json",
+    "latest.auto.json"
+  ],
+  "playback_speeds": [
+    20,
+    40,
+    60
+  ],
+  "safety_cn": [
+    "FinFlow 仅作为概念资金流观察源，不作为唯一事实源。",
+    "系统会低频抓取并写入本地缓存，页面优先读本地缓存。",
+    "抓取失败时显示源状态，不用0.00%伪装中性。",
+    "该层只输出主线资金观察、持续性、脉冲、尾盘回流，不输出买入卖出。"
+  ],
+  "created_at": "2026-06-04 13:50:28"
+}

@@ -1,0 +1,102 @@
+{
+  "enabled": true,
+  "fetch_on_state_load": true,
+  "cache_ttl_seconds": 300,
+  "timeout_seconds": 3.0,
+  "write_auto_files": true,
+  "overwrite_manual_files": false,
+  "private_knowledge_auto_fetch": false,
+  "headers": {
+    "User-Agent": "Mozilla/5.0 StockMonitor Personal Workbench",
+    "Referer": "https://finance.sina.com.cn/"
+  },
+  "sina_quote_groups": {
+    "external_linkage": [
+      {
+        "symbol": "hf_CHA50CFD",
+        "name": "富时A50期货",
+        "category": "A50"
+      },
+      {
+        "symbol": "hf_CNH",
+        "name": "离岸人民币USD/CNH",
+        "category": "汇率"
+      },
+      {
+        "symbol": "hf_DINIW",
+        "name": "美元指数DXY",
+        "category": "美元"
+      },
+      {
+        "symbol": "rt_hkHSI",
+        "name": "恒生指数",
+        "category": "港股"
+      },
+      {
+        "symbol": "rt_hkHSTECH",
+        "name": "恒生科技",
+        "category": "港股"
+      }
+    ],
+    "futures_materials": [
+      {
+        "symbol": "hf_CAD",
+        "name": "伦铜",
+        "industry_map": "有色/电缆/PCB/电力设备"
+      },
+      {
+        "symbol": "hf_AHD",
+        "name": "伦铝",
+        "industry_map": "铝加工/汽车轻量化/光伏支架"
+      },
+      {
+        "symbol": "hf_ZSD",
+        "name": "伦锌",
+        "industry_map": "有色/基建/镀锌"
+      },
+      {
+        "symbol": "hf_NID",
+        "name": "伦镍",
+        "industry_map": "不锈钢/新能源电池"
+      },
+      {
+        "symbol": "hf_GC",
+        "name": "黄金",
+        "industry_map": "贵金属/避险/黄金股"
+      },
+      {
+        "symbol": "hf_SI",
+        "name": "白银",
+        "industry_map": "贵金属/光伏银浆"
+      },
+      {
+        "symbol": "hf_CL",
+        "name": "原油",
+        "industry_map": "石化/化工/通胀/航运"
+      }
+    ]
+  },
+  "announcement_scan": {
+    "enabled": true,
+    "max_codes": 30,
+    "keywords": [
+      "澄清",
+      "减持",
+      "解禁",
+      "问询",
+      "关注函",
+      "监管函",
+      "业绩预亏",
+      "未与",
+      "不存在合作",
+      "暂无销售",
+      "客户认证",
+      "收入占比"
+    ]
+  },
+  "proxy_sources": {
+    "microstructure_from_market_state": true,
+    "etf_margin_from_market_state": true,
+    "dragon_tiger_wait_external": true
+  }
+}

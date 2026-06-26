@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "version": "V20.2.12",
+  "url": "https://fin-flow.lingsbot.online/?date=2026-06-25",
+  "error": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+  "message_cn": "FinFlow探测失败；系统会自动使用自采公开源/快照代理。"
+}

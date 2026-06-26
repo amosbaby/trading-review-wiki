@@ -1,0 +1,29 @@
+{
+  "version": "V20.2.10",
+  "no_level2": true,
+  "modules": [
+    "zscore_alpha_window",
+    "v29_v34_regime_position_discipline",
+    "money_bag_ohlc_proxy",
+    "auction_trap_hard_rules",
+    "custom_kdj_rsi_wr_model",
+    "deep_research_prompt_library",
+    "daily_report_center"
+  ],
+  "indicator_preferences": {
+    "KDJ": "40,20,2",
+    "RSI": "14",
+    "WR": "21,42",
+    "wr_observe": "WR21 and WR42 >= 90",
+    "wr_start_observe": "WR21 and WR42 >= 80",
+    "wr_sell_alert": "WR21 between 15 and 20"
+  },
+  "hard_boundaries_cn": [
+    "不连接券商",
+    "不读取账户",
+    "不自动下单",
+    "不使用Level-2",
+    "代理数据必须二次验证",
+    "公告证伪优先于K线形态"
+  ]
+}

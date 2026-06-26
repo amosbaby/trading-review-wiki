@@ -1,0 +1,138 @@
+{
+  "enabled": true,
+  "refresh_on_state_load": false,
+  "cache_ttl_seconds": 300,
+  "timeout_seconds": 3.0,
+  "min_confidence_to_drive": 60,
+  "source_domains": [
+    {
+      "key": "external_linkage",
+      "name_cn": "外围联动：A50/港股/汇率/美元",
+      "priority_cn": "P0",
+      "ttl_seconds": 180,
+      "drive_scope_cn": "早盘风险偏好、宏观联动、指数环境",
+      "manual_files": [
+        "external_linkage.json",
+        "external_linkage.auto.json",
+        "external_linkage.csv"
+      ],
+      "auto_cache_key": "external_linkage",
+      "http_urls": [],
+      "proxy": false
+    },
+    {
+      "key": "risk_events",
+      "name_cn": "公告风险：澄清/证伪/减持/问询/业绩雷",
+      "priority_cn": "P0",
+      "ttl_seconds": 600,
+      "drive_scope_cn": "证据链降权、观察池剔除、TG风险提醒",
+      "manual_files": [
+        "risk_events.jsonl",
+        "risk_events.auto.jsonl",
+        "risk_events.json"
+      ],
+      "auto_cache_key": "risk_events",
+      "http_urls": [],
+      "proxy": false
+    },
+    {
+      "key": "futures_materials",
+      "name_cn": "期货材料：有色/油金/化工/材料",
+      "priority_cn": "P1",
+      "ttl_seconds": 300,
+      "drive_scope_cn": "产业链联动、成本利润、业绩合理性",
+      "manual_files": [
+        "futures_materials.json",
+        "futures_materials.auto.json",
+        "futures_materials.csv"
+      ],
+      "auto_cache_key": "futures_materials",
+      "http_urls": [],
+      "proxy": false
+    },
+    {
+      "key": "microstructure",
+      "name_cn": "盘中微结构：竞价/封单/尾盘",
+      "priority_cn": "P1",
+      "ttl_seconds": 60,
+      "drive_scope_cn": "早盘作战台、右侧观察、放弃观察",
+      "manual_files": [
+        "microstructure.json",
+        "microstructure.auto.json",
+        "microstructure.csv"
+      ],
+      "auto_cache_key": "microstructure",
+      "http_urls": [],
+      "proxy": true
+    },
+    {
+      "key": "etf_margin",
+      "name_cn": "ETF/两融/杠杆资金",
+      "priority_cn": "P1",
+      "ttl_seconds": 1800,
+      "drive_scope_cn": "指数修复质量、机构与杠杆资金代理",
+      "manual_files": [
+        "etf_margin.json",
+        "etf_margin.auto.json",
+        "etf_margin.csv"
+      ],
+      "auto_cache_key": "etf_margin",
+      "http_urls": [],
+      "proxy": true
+    },
+    {
+      "key": "dragon_tiger",
+      "name_cn": "龙虎榜/机构行为",
+      "priority_cn": "P2",
+      "ttl_seconds": 86400,
+      "drive_scope_cn": "盘后资金解释、隔日兑现风险、复盘归因",
+      "manual_files": [
+        "dragon_tiger.json",
+        "dragon_tiger.auto.json",
+        "dragon_tiger.csv"
+      ],
+      "auto_cache_key": "dragon_tiger",
+      "http_urls": [],
+      "proxy": false
+    }
+  ],
+  "routing_policy": {
+    "复盘": [
+      "risk_events",
+      "external_linkage",
+      "futures_materials",
+      "dragon_tiger"
+    ],
+    "早盘验证": [
+      "external_linkage",
+      "microstructure",
+      "risk_events"
+    ],
+    "盘中盯盘": [
+      "microstructure",
+      "external_linkage",
+      "risk_events"
+    ],
+    "产业联动": [
+      "futures_materials",
+      "risk_events"
+    ],
+    "TG推送": [
+      "risk_events",
+      "external_linkage",
+      "microstructure"
+    ],
+    "PDF报告": [
+      "external_linkage",
+      "risk_events",
+      "futures_materials",
+      "dragon_tiger"
+    ]
+  },
+  "source_policy_cn": [
+    "每个数据域优先读取手工正式文件，其次自动抓取文件，再看自动缓存/代理源。",
+    "同一数据域至少一个来源验收通过，才允许参与对应判断。",
+    "真实盘口、真实两融、真实龙虎榜无授权源时，不用代理冒充真实数据。",
+    "私有知识库仍只本地手工喂，不联网抓取。"
+  ]
+}

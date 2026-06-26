@@ -1,0 +1,117 @@
+{
+  "ok": true,
+  "version": "V20.2.12",
+  "updated_at": "2026-06-23T11:36:40",
+  "items": [
+    {
+      "name": "螺纹钢",
+      "symbol": "nf_RB0",
+      "price": "3107.000",
+      "change_pct": "",
+      "industry_map": "钢铁/基建/地产链",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "热卷",
+      "symbol": "nf_HC0",
+      "price": "3317.000",
+      "change_pct": "",
+      "industry_map": "钢铁/基建/地产链",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "沪铜",
+      "symbol": "nf_CU0",
+      "price": "103970.000",
+      "change_pct": "",
+      "industry_map": "有色金属/制造",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "沪铝",
+      "symbol": "nf_AL0",
+      "price": "23750.000",
+      "change_pct": "",
+      "industry_map": "有色金属/制造",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "沪锌",
+      "symbol": "nf_ZN0",
+      "price": "24690.000",
+      "change_pct": "",
+      "industry_map": "有色金属/制造",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "沪金",
+      "symbol": "nf_AU0",
+      "price": "904.120",
+      "change_pct": "",
+      "industry_map": "贵金属/避险",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "沪银",
+      "symbol": "nf_AG0",
+      "price": "15180.000",
+      "change_pct": "",
+      "industry_map": "贵金属/避险",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "铁矿石",
+      "symbol": "nf_I0",
+      "price": "735.500",
+      "change_pct": "",
+      "industry_map": "钢铁/基建/地产链",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "甲醇",
+      "symbol": "nf_MA0",
+      "price": "2514.000",
+      "change_pct": "",
+      "industry_map": "能源化工",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "原油",
+      "symbol": "nf_SC0",
+      "price": "497.700",
+      "change_pct": "",
+      "industry_map": "能源化工",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "纯碱",
+      "symbol": "nf_SA0",
+      "price": "1128.000",
+      "change_pct": "",
+      "industry_map": "能源化工",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    },
+    {
+      "name": "生猪",
+      "symbol": "nf_LH0",
+      "price": "11745.000",
+      "change_pct": "",
+      "industry_map": "产业链观察",
+      "updated_at": "2026-06-23T11:36:40",
+      "source": "sina_public_futures"
+    }
+  ],
+  "errors": [],
+  "source_type": "public_auto_crawl_no_level2"
+}

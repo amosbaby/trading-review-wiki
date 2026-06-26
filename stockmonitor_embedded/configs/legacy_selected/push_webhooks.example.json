@@ -1,0 +1,9 @@
+{
+  "说明": "默认不发送外部推送。V17.2.18 只生成盘前计划、午盘计划、晚盘复盘三类计划提醒；不推送个股级S1/S2变化，不推买卖指令。商业版或个人版需要时，可自行配置企业微信/钉钉/Telegram webhook。",
+  "enabled": false,
+  "provider": "local_only",
+  "webhook_url": "",
+  "allowed_plan_types": ["pre_market_plan", "midday_plan", "evening_review"],
+  "send_stock_level_alerts": false,
+  "send_buy_sell_words": false
+}

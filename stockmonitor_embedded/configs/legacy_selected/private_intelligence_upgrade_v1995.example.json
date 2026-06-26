@@ -1,0 +1,12 @@
+{
+  "schema": "v19_9_5_private_intelligence_upgrade_1",
+  "mode": "personal_private_local",
+  "vault_policy_cn": "只做本地敏感配置盘点、脱敏显示、私有复盘留痕和风险提醒；不上传、不共享、不做多用户。",
+  "hide_raw_secret_in_ui": true,
+  "local_backup_hint": true,
+  "volume_reference_yuan": 2500000000000,
+  "panic_volume_yuan": 3000000000000,
+  "low_active_yuan": 1500000000000,
+  "commercial_features_removed": true,
+  "说明_cn": "本配置只用于个人本地保险箱和复盘逻辑增强，敏感字段不在前端明文展示。"
+}

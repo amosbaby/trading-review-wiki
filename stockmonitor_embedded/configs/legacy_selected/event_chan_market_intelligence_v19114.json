@@ -1,0 +1,10 @@
+{
+  "version": "V19.11.4_EVENT_CHAN_MARKET_INTELLIGENCE_PRO",
+  "enabled": true,
+  "mode_cn": "事件驱动 + 缠论结构 + 指标共振 + 私有知识认知增强",
+  "hard_filter_enabled": false,
+  "no_auto_trade": true,
+  "candidate_limit": 30,
+  "created_at": "2026-06-03 09:09:07",
+  "policy_cn": "私有知识和截图内容只作为认知增强、观点假设和核验材料；事实主张必须验证，未验证不进入右侧观察加分。"
+}

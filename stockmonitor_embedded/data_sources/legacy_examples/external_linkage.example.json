@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-06-02 09:25:00",
+  "source": "手工导入/你的数据源",
+  "items": [
+    {
+      "name": "富时A50期货",
+      "value": "待填",
+      "change_pct": null,
+      "status": "待观察"
+    },
+    {
+      "name": "恒生科技",
+      "value": "待填",
+      "change_pct": null,
+      "status": "待观察"
+    },
+    {
+      "name": "美元离岸人民币 USD/CNH",
+      "value": "待填",
+      "change_pct": null,
+      "status": "待观察"
+    }
+  ]
+}

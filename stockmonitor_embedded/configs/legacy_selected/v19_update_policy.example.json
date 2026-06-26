@@ -1,0 +1,7 @@
+{
+  "update_channel": "manual_zip_replace",
+  "auto_update": false,
+  "backup_before_update": true,
+  "keep_old_runtime_days": 14,
+  "note_cn": "V19默认手动覆盖升级。商业版可接入签名更新，但必须先备份configs和runtime关键索引。"
+}

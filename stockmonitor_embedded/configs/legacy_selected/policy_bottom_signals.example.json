@@ -1,0 +1,12 @@
+{
+  "quant_cost": {"triggered": false, "evidence_cn": "例：监管限制高频/量化交易或提高交易成本"},
+  "short_selling": {"triggered": false, "evidence_cn": "例：暂停融券/转融通或提前还券"},
+  "market_maker": {"triggered": false, "evidence_cn": "例：做市商异常做空被核查"},
+  "ipo_pause": {"triggered": false, "evidence_cn": "例：IPO阶段性暂停或明显放缓"},
+  "bad_assets_cleanup": {"triggered": false, "evidence_cn": "例：问题公司集中出清"},
+  "institution_window": {"triggered": false, "evidence_cn": "例：公募/私募净卖出窗口指导"},
+  "buyback_cancel": {"triggered": false, "evidence_cn": "例：上市公司回购并注销"},
+  "crackdown_chain": {"triggered": false, "evidence_cn": "例：做空链条/黑嘴/违规机构被整治"},
+  "stabilization_fund": {"triggered": false, "evidence_cn": "例：平准基金/汇金/ETF托底"},
+  "top_meeting": {"triggered": false, "evidence_cn": "例：高级别会议释放稳市场信号"}
+}

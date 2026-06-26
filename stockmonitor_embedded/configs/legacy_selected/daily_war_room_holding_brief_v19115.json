@@ -1,0 +1,13 @@
+{
+  "version": "V19.11.5_DAILY_WAR_ROOM_HOLDING_MORNING_BRIEF_PRO",
+  "enabled": true,
+  "mode_cn": "今日作战台 + 持仓自选早报 + 知识库日报 + 信号解释器",
+  "no_auto_trade": true,
+  "hard_filter_enabled": false,
+  "preopen_enabled": true,
+  "tg_brief_enabled": true,
+  "max_holdings": 80,
+  "max_knowledge_links": 30,
+  "explain_policy_cn": "所有观察结论必须给出支持因素、风险因素、数据缺口与人工确认建议；不输出买入/卖出指令。",
+  "created_at": "2026-06-03 14:11:02"
+}

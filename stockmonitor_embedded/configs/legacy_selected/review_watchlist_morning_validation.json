@@ -1,0 +1,18 @@
+{
+  "schema": "v19_9_2_review_watchlist_morning_validation_1",
+  "enabled": true,
+  "max_watch_items": 24,
+  "right_side_only": true,
+  "avoid_left_side": true,
+  "auto_push_enabled": false,
+  "morning_windows_cn": [
+    "9:15-9:25 竞价验证",
+    "9:30-9:45 开盘确认",
+    "9:45-10:30 强弱跟踪"
+  ],
+  "push_levels_cn": [
+    "强提醒",
+    "摘要推送"
+  ],
+  "policy_cn": "只生成复盘观察池、早盘验证和盘中观察状态，不输出买入/卖出/荐股指令。"
+}

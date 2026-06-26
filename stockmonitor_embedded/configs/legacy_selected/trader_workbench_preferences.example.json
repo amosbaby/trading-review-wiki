@@ -1,0 +1,30 @@
+{
+  "version": "V19.4.2_TRADER_WORKBENCH_PRO",
+  "enabled": true,
+  "profile_cn": "右侧趋势 / 复盘盯盘 / 不做左侧",
+  "style": "right_side_trend",
+  "risk_level": "standard",
+  "weights": {
+    "right_side": 1.45,
+    "business": 1.2,
+    "logic": 1.1,
+    "capital": 0.9,
+    "momentum": 0.75,
+    "theme": 0.8,
+    "news_catalyst": 0.55,
+    "risk_penalty": 1.25
+  },
+  "exclude": {
+    "st": true,
+    "bse": true,
+    "loss_pe": false,
+    "huge_chase_pct": 9.2,
+    "min_amount_yuan": 30000000,
+    "max_turnover_pct": 45
+  },
+  "favorite_themes": [],
+  "blocked_themes": [],
+  "blacklist": [],
+  "whitelist": [],
+  "policy_cn": "偏好只影响智能盯盘、潜伏池、打板候选与风险提示排序，不生成买卖指令。"
+}

@@ -1,0 +1,118 @@
+{
+  "ok": true,
+  "version": "V20.2.12",
+  "date": "2026-06-18",
+  "updated_at": "2026-06-18T15:25:07",
+  "entries": [
+    {
+      "ts": "2026-06-18T09:25:15",
+      "label": "0925_auction",
+      "count": 5044,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\0925.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\0925_auction.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T09:35:15",
+      "label": "0935_open_confirm",
+      "count": 4865,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\0935.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\0935_open_confirm.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T10:00:13",
+      "label": "1000_main_bucket",
+      "count": 4847,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1000.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1000_main_bucket.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T10:30:14",
+      "label": "1030_divergence",
+      "count": 4920,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1030.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1030_divergence.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T11:30:16",
+      "label": "1130_midday",
+      "count": 5044,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1130.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1130_midday.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T14:00:27",
+      "label": "1400_afternoon",
+      "count": 4977,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1400.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1400_afternoon.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T14:30:14",
+      "label": "1430_tail_risk",
+      "count": 4916,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1430.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1430_tail_risk.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T15:00:13",
+      "label": "1500_close",
+      "count": 4889,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1500.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1500_close.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T15:10:15",
+      "label": "1510_final",
+      "count": 5044,
+      "ok": true,
+      "refresh_ok": true,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1510.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1510_final.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    },
+    {
+      "ts": "2026-06-18T15:25:07",
+      "label": "1525_event_backtest",
+      "count": 5044,
+      "ok": true,
+      "refresh_ok": null,
+      "daily_path": "D:\\stockmonitor_v1_prototype\\data\\market_history\\2026-06-18.json",
+      "intraday_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1525.json",
+      "label_path": "D:\\stockmonitor_v1_prototype\\data\\market_intraday\\2026-06-18\\1525_event_backtest.json",
+      "message_cn": "已将当前全市场快照归档，后续可做T+1/T+3/T+5回填。"
+    }
+  ]
+}

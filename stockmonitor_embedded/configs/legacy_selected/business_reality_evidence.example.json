@@ -1,0 +1,19 @@
+{
+  "300001": {
+    "business_fit_score": 88,
+    "official_confirm_score": 80,
+    "clarification_risk": "低",
+    "evidence_level": "年报+公告+互动易",
+    "last_interaction_time": "2026-05-21",
+    "business_evidence": "年报披露主营产品与当前题材直接相关，互动易确认已有产品/客户/订单。",
+    "community_summary": "社区热度上升，仅作线索，不作为业务证明。"
+  },
+  "300002": {
+    "business_fit_score": 52,
+    "official_confirm_score": 30,
+    "clarification_risk": "高",
+    "evidence_level": "公司澄清/互动回复",
+    "last_interaction_time": "2026-05-21",
+    "clarification_summary": "公司回复称暂无相关收入或相关业务占比较小，自动降级到S4。"
+  }
+}

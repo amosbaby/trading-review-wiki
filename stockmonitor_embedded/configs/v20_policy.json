@@ -1,0 +1,8 @@
+{
+  "version": "V20.2.10",
+  "no_level2": true,
+  "no_broker": true,
+  "no_auto_order": true,
+  "cache_mode": "known_path_no_recursive_scan",
+  "data_policy_cn": "真实公开源优先；无真实源时仅做明确标注的快照代理；不伪造资金流和回测胜率。"
+}

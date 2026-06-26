@@ -1,0 +1,16 @@
+{
+  "version": "V19.1.1_KEY_LEVEL_ROUTE_MAP",
+  "enabled": true,
+  "use_as_s_layer_dimension": true,
+  "rules": {
+    "yearline_right_side_weight": 0.22,
+    "holding_discipline_weight": 0.16,
+    "acceleration_risk_weight": 0.15,
+    "pullback_state_weight": 0.12,
+    "base_quality_weight": 0.35
+  },
+  "manual_notes": [
+    "如本地行情字段包含 ma250/ma30，系统会优先使用真实均线字段。",
+    "如缺少年线字段，系统会使用右侧闸门和趋势置信度做保守替代。"
+  ]
+}

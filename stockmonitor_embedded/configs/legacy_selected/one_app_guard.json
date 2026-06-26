@@ -1,0 +1,11 @@
+{
+  "version": "Round3A-2.3",
+  "single_app_mode": true,
+  "fast_start_snapshot": true,
+  "auto_refresh": "light_only",
+  "manual_deep_refresh": true,
+  "right_side_only": true,
+  "no_left_side": true,
+  "keep_main_bucket_premium": true,
+  "no_level2_upgrade": true
+}

@@ -1,0 +1,31 @@
+{
+  "version": "V19.11.6_AI_REPLAY_FUSION_PRO",
+  "enabled": true,
+  "mode_cn": "AI综合复盘融合：系统数据 + 私有知识 + 事件缠论 + 持仓自选 + 大模型",
+  "default_provider": "auto",
+  "external_ai_default": false,
+  "max_context_rows": 80,
+  "max_private_knowledge_items": 30,
+  "max_watchlist_items": 50,
+  "save_outputs": true,
+  "output_dir": "private_knowledge/ai_replay_outputs",
+  "no_auto_trade": true,
+  "hard_filter_enabled": false,
+  "template_cn": [
+    "时间对齐",
+    "一句话结论",
+    "盘面定性",
+    "上午/昨日计划验证",
+    "主线与分支复盘",
+    "强弱方向",
+    "缠论结构判断",
+    "指标共振：KDJ/WR/CCI/RSI",
+    "明日观察池",
+    "社交情绪与私有知识提示",
+    "明日强弱剧本",
+    "最终结论与执行纪律",
+    "下一步核查清单"
+  ],
+  "safety_cn": "AI仅生成复盘和盘前计划草稿；所有事实需公告/财报/互动/权威新闻二次核验；不输出买入卖出指令。",
+  "created_at": "2026-06-04 09:19:03"
+}

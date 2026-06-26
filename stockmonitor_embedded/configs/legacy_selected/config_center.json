@@ -1,0 +1,18 @@
+{
+  "version": "V17_CONFIG_CENTER",
+  "app_version": "V17",
+  "updated_at": "2026-06-09T01:03:29",
+  "files": {
+    "watchlist": "watchlist.json",
+    "positions": "positions.json",
+    "trade_plans": "trade_plans.json",
+    "news_monitor": "news_monitor.json",
+    "theme_dictionary": "theme_dictionary.json",
+    "trade_style": "trade_style.json"
+  },
+  "notes": [
+    "本配置中心只管理本地 JSON 文件。",
+    "自选、持仓、计划、新闻监控可跨版本迁移。",
+    "不连接券商、不读取真实账户、不下单。"
+  ]
+}

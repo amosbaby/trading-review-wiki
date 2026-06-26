@@ -1,0 +1,16 @@
+{
+  "RIGHT_SIDE_ONLY": true,
+  "STYLE": "右侧交易/上升趋势",
+  "NO_LEFT_SIDE": true,
+  "NO_WEAK_PULLBACK_BUY": true,
+  "KEEP_MAIN_BUCKET_PREMIUM": true,
+  "MIN_RADAR": 80,
+  "MIN_AMOUNT_YI": 1.0,
+  "RULES": [
+    "只做右侧确认，不做左侧抄底",
+    "只看主攻核心、重点跟踪、题材共振、分时承接",
+    "流出回避和风险黑名单不参与",
+    "主桶溢价观察保留并优先显示",
+    "稳定、流畅、数据新鲜优先于功能堆叠"
+  ]
+}
