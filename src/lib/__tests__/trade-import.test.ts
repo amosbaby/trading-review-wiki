@@ -4,6 +4,8 @@ import {
   groupRecordsByDate,
   buildTradeMarkdown,
   buildTradeSummaryForReview,
+  calculateFifoPnL,
+  type TradeRecord,
 } from "../trade-import"
 
 describe("Trade Import", () => {
@@ -148,5 +150,16 @@ describe("Trade Import", () => {
     const records = parseTradeCSV(csv)
     expect(records).toHaveLength(1)
     expect(records[0].code).toBe("000001")
+  })
+
+  it("calculateFifoPnL computes realized PnL via the shared FIFO engine", () => {
+    const records: TradeRecord[] = [
+      { date: "2025-04-14", time: "09:30:00", code: "000001", name: "平安银行", direction: "buy", quantity: 1000, price: 10.5, amount: 10500, fee: 5.25, stampTax: 0, transferFee: 0.1, totalCost: -10505.35 },
+      { date: "2025-04-15", time: "14:30:00", code: "000001", name: "平安银行", direction: "sell", quantity: 1000, price: 11, amount: 11000, fee: 5.5, stampTax: 11, transferFee: 0.1, totalCost: 10983.4 },
+    ]
+    const { datePnL, hasUnknownCost } = calculateFifoPnL(records)
+    expect(hasUnknownCost).toBe(false)
+    // 买入成本 10505.35；卖出净收入 11000-5.5-11-0.1=10983.40 → 已实现 478.05
+    expect(datePnL.get("2025-04-15")).toBeCloseTo(478.05, 2)
   })
 })

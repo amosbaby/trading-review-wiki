@@ -1,6 +1,8 @@
+use std::ffi::OsString;
 use std::fs;
 use std::io::Read as IoRead;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
 
 use calamine::{Reader, open_workbook_auto, Data};
 
@@ -525,10 +527,23 @@ fn extract_pptx_markdown(archive: &mut zip::ZipArchive<fs::File>) -> Result<Stri
     }
 }
 
-/// Extract XLSX/XLS/ODS to Markdown tables using calamine.
-fn extract_xlsx_markdown(_archive: &mut zip::ZipArchive<fs::File>) -> Result<String, String> {
-    // calamine needs the file path, not the archive
-    Err("Use extract_spreadsheet instead".to_string())
+/// Convert a calamine cell to a string. Floats use fixed precision + trailing-zero trim
+/// to avoid IEEE-754 truncation artifacts in financial numbers.
+fn cell_to_string(cell: &Data) -> String {
+    match cell {
+        Data::Empty => String::new(),
+        Data::String(s) => s.clone(),
+        Data::Float(f) => {
+            let s = format!("{:.4}", f);
+            s.trim_end_matches('0').trim_end_matches('.').to_string()
+        }
+        Data::Int(i) => i.to_string(),
+        Data::Bool(b) => b.to_string(),
+        Data::DateTime(dt) => format!("{}", dt),
+        Data::DateTimeIso(s) => s.clone(),
+        Data::DurationIso(s) => s.clone(),
+        Data::Error(e) => format!("ERR:{:?}", e),
+    }
 }
 
 /// Extract spreadsheet to Markdown using calamine (supports xlsx, xls, ods).
@@ -551,24 +566,7 @@ fn extract_spreadsheet(path: &str) -> Result<String, String> {
             let mut max_cols = 0;
 
             for row in range.rows() {
-                let cells: Vec<String> = row.iter().map(|cell| {
-                    match cell {
-                        Data::Empty => String::new(),
-                        Data::String(s) => s.clone(),
-                        Data::Float(f) => {
-                            // Use fixed precision and trim trailing zeros to avoid
-                            // IEEE-754 truncation artifacts in financial numbers.
-                            let s = format!("{:.4}", f);
-                            s.trim_end_matches('0').trim_end_matches('.').to_string()
-                        }
-                        Data::Int(i) => i.to_string(),
-                        Data::Bool(b) => b.to_string(),
-                        Data::DateTime(dt) => format!("{}", dt),
-                        Data::DateTimeIso(s) => s.clone(),
-                        Data::DurationIso(s) => s.clone(),
-                        Data::Error(e) => format!("ERR:{:?}", e),
-                    }
-                }).collect();
+                let cells: Vec<String> = row.iter().map(cell_to_string).collect();
                 if cells.len() > max_cols { max_cols = cells.len(); }
                 rows.push(cells);
             }
@@ -632,24 +630,126 @@ fn extract_odf_text(archive: &mut zip::ZipArchive<fs::File>) -> Result<String, S
     }
 }
 
+/// 拒绝包含 `..`（上级目录）组件的路径，防止路径穿越。
+/// Wiki 页面路径源自 LLM 生成的标题，若不拦截，`../` 可写出项目目录之外。
+/// 实现项目错误契约中的 `INVALID_PATH` 错误码。绝对路径是允许的——前端始终传 `${projectPath}/...`。
+fn validate_safe_path(path: &str) -> Result<(), String> {
+    // 先归一化分隔符，使 `..\..` 在 Unix 上也能被拆成组件识别
+    let normalized = path.replace('\\', "/");
+    if Path::new(&normalized)
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return Err(format!(
+            "INVALID_PATH 路径非法：不允许包含 `..` 上级目录引用: {}",
+            path
+        ));
+    }
+    Ok(())
+}
+
+/// 当前项目根（已 canonicalize），由 open_project / create_project 设置。
+static PROJECT_ROOT: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// 记录当前项目根（canonicalize 后），供 assert_within_root 做边界校验。
+/// 非 Tauri 命令——在打开/创建项目时由后端内部调用。
+pub fn set_project_root(path: &Path) {
+    if let Ok(canon) = fs::canonicalize(path) {
+        if let Ok(mut guard) = PROJECT_ROOT.lock() {
+            *guard = Some(canon);
+        }
+    }
+}
+
+/// 断言路径在项目根之内——深层加固，补 validate_safe_path 的 `..` 校验之不足：
+/// 拦截「绝对路径越界」与「符号链接逃逸」。root 未设置时优雅回退（仅靠 `..` 校验），
+/// 因此即便调用时机早于 set_project_root 也绝不会破坏写入。
+/// 目标常尚不存在 → 先 canonicalize 最近存在的祖先（root 也是 canonicalize 后的，
+/// 两侧一致，无需 dunce），再拼回不存在的尾部后比较前缀。
+fn assert_within_root(path: &str) -> Result<(), String> {
+    let root = match PROJECT_ROOT.lock() {
+        Ok(g) => g.clone(),
+        Err(_) => return Ok(()),
+    };
+    let root = match root {
+        Some(r) => r,
+        None => return Ok(()),
+    };
+
+    let mut existing = PathBuf::from(path.replace('\\', "/"));
+    let mut tail: Vec<OsString> = Vec::new();
+    while !existing.exists() {
+        match existing.file_name() {
+            Some(name) => tail.push(name.to_os_string()),
+            None => break,
+        }
+        if !existing.pop() {
+            break;
+        }
+    }
+    let canon = match fs::canonicalize(&existing) {
+        Ok(c) => c,
+        Err(_) => return Ok(()), // 无法解析祖先 → 回退到 `..` 校验
+    };
+    let mut resolved = canon;
+    for name in tail.iter().rev() {
+        resolved.push(name);
+    }
+    if resolved.starts_with(&root) {
+        Ok(())
+    } else {
+        Err(format!("INVALID_PATH 路径越界（不在项目目录内）: {}", path))
+    }
+}
+
+/// 原子写入：先写同目录下的临时文件，再 rename 覆盖目标。
+/// `fs::rename` 在同一文件系统内是原子操作（且在 Unix/Windows 上都会替换已存在文件），
+/// 因此崩溃/掉电不会留下写到一半的 index.md / log.md。
+fn atomic_write(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let parent = target
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let file_name = target
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "tmp".to_string());
+    // 临时文件放在同一目录 → 同一文件系统 → rename 原子。带 pid 避免跨进程临时名冲突。
+    let tmp = parent.join(format!(".{}.{}.tmp", file_name, std::process::id()));
+    fs::write(&tmp, bytes)?;
+    match fs::rename(&tmp, target) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = fs::remove_file(&tmp); // 失败时尽力清理临时文件
+            Err(e)
+        }
+    }
+}
+
 #[tauri::command]
 pub fn write_file(path: String, contents: String) -> Result<(), String> {
+    validate_safe_path(&path)?;
+    assert_within_root(&path)?;
     let p = Path::new(&path);
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create parent dirs for '{}': {}", path, e))?;
+            .map_err(|e| format!("WRITE_FAILED 创建父目录失败 '{}': {}", path, e))?;
     }
-    fs::write(&path, contents).map_err(|e| format!("Failed to write file '{}': {}", path, e))
+    atomic_write(p, contents.as_bytes())
+        .map_err(|e| format!("WRITE_FAILED 写入失败 '{}': {}", path, e))
 }
 
 #[tauri::command]
 pub fn write_binary_file(path: String, contents: Vec<u8>) -> Result<(), String> {
+    validate_safe_path(&path)?;
+    assert_within_root(&path)?;
     let p = Path::new(&path);
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create parent dirs for '{}': {}", path, e))?;
+            .map_err(|e| format!("WRITE_FAILED 创建父目录失败 '{}': {}", path, e))?;
     }
-    fs::write(&path, contents).map_err(|e| format!("Failed to write binary file '{}': {}", path, e))
+    atomic_write(p, &contents)
+        .map_err(|e| format!("WRITE_FAILED 写入失败 '{}': {}", path, e))
 }
 
 #[tauri::command]
@@ -729,13 +829,16 @@ fn build_tree(dir: &Path, depth: usize, max_depth: usize) -> Result<Vec<FileNode
 
 #[tauri::command]
 pub fn copy_file(source: String, destination: String) -> Result<(), String> {
+    validate_safe_path(&source)?;
+    validate_safe_path(&destination)?;
+    assert_within_root(&destination)?;
     let dest = Path::new(&destination);
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create parent dirs: {}", e))?;
+            .map_err(|e| format!("WRITE_FAILED 创建父目录失败: {}", e))?;
     }
     fs::copy(&source, &destination)
-        .map_err(|e| format!("Failed to copy '{}' to '{}': {}", source, destination, e))?;
+        .map_err(|e| format!("WRITE_FAILED 复制失败 '{}' → '{}': {}", source, destination, e))?;
     Ok(())
 }
 
@@ -743,11 +846,14 @@ pub fn copy_file(source: String, destination: String) -> Result<(), String> {
 /// Returns list of copied file paths (destination paths).
 #[tauri::command]
 pub fn copy_directory(source: String, destination: String) -> Result<Vec<String>, String> {
+    validate_safe_path(&source)?;
+    validate_safe_path(&destination)?;
+    assert_within_root(&destination)?;
     let src = Path::new(&source);
     let dest = Path::new(&destination);
 
     if !src.is_dir() {
-        return Err(format!("'{}' is not a directory", source));
+        return Err(format!("INVALID_PATH 不是目录: '{}'", source));
     }
 
     let mut copied_files = Vec::new();
@@ -792,13 +898,15 @@ pub fn copy_directory(source: String, destination: String) -> Result<Vec<String>
 
 #[tauri::command]
 pub fn delete_file(path: String) -> Result<(), String> {
+    validate_safe_path(&path)?;
+    assert_within_root(&path)?;
     let p = Path::new(&path);
     if p.is_dir() {
         fs::remove_dir_all(&path)
-            .map_err(|e| format!("Failed to delete directory '{}': {}", path, e))
+            .map_err(|e| format!("WRITE_FAILED 删除目录失败 '{}': {}", path, e))
     } else {
         fs::remove_file(&path)
-            .map_err(|e| format!("Failed to delete file '{}': {}", path, e))
+            .map_err(|e| format!("WRITE_FAILED 删除文件失败 '{}': {}", path, e))
     }
 }
 
@@ -889,25 +997,30 @@ fn collect_related_pages(dir: &Path, source_name: &str, results: &mut Vec<String
 
 #[tauri::command]
 pub fn create_directory(path: String) -> Result<(), String> {
+    validate_safe_path(&path)?;
+    assert_within_root(&path)?;
     fs::create_dir_all(&path)
-        .map_err(|e| format!("Failed to create directory '{}': {}", path, e))
+        .map_err(|e| format!("WRITE_FAILED 创建目录失败 '{}': {}", path, e))
 }
 
 /// Rename a file or directory atomically.
 /// On Windows, if the destination exists, it will be removed first.
 #[tauri::command]
 pub fn rename_file(source: String, destination: String) -> Result<(), String> {
+    validate_safe_path(&source)?;
+    validate_safe_path(&destination)?;
+    assert_within_root(&destination)?;
     let src = Path::new(&source);
     let dest = Path::new(&destination);
 
     if !src.exists() {
-        return Err(format!("Source does not exist: '{}'", source));
+        return Err(format!("FILE_NOT_FOUND 源不存在: '{}'", source));
     }
 
     // Ensure parent directory exists
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create parent dirs for '{}': {}", destination, e))?;
+            .map_err(|e| format!("WRITE_FAILED 创建父目录失败 '{}': {}", destination, e))?;
     }
 
     // On Windows, rename fails if destination exists — remove it first
@@ -923,7 +1036,7 @@ pub fn rename_file(source: String, destination: String) -> Result<(), String> {
     }
 
     fs::rename(src, dest)
-        .map_err(|e| format!("Failed to rename '{}' to '{}': {}", source, destination, e))
+        .map_err(|e| format!("WRITE_FAILED 重命名失败 '{}' → '{}': {}", source, destination, e))
 }
 
 #[tauri::command]
@@ -950,26 +1063,97 @@ pub fn parse_trade_excel(path: String) -> Result<Vec<Vec<String>>, String> {
 
     let mut rows: Vec<Vec<String>> = Vec::new();
     for row in range.rows() {
-        let cells: Vec<String> = row.iter().map(|cell| {
-            match cell {
-                Data::Empty => String::new(),
-                Data::String(s) => s.clone(),
-                Data::Float(f) => {
-                    // Use fixed precision and trim trailing zeros to avoid
-                    // IEEE-754 truncation artifacts in financial numbers.
-                    let s = format!("{:.4}", f);
-                    s.trim_end_matches('0').trim_end_matches('.').to_string()
-                }
-                Data::Int(i) => i.to_string(),
-                Data::Bool(b) => b.to_string(),
-                Data::DateTime(dt) => format!("{}", dt),
-                Data::DateTimeIso(s) => s.clone(),
-                Data::DurationIso(s) => s.clone(),
-                Data::Error(e) => format!("ERR:{:?}", e),
-            }
-        }).collect();
+        let cells: Vec<String> = row.iter().map(cell_to_string).collect();
         rows.push(cells);
     }
 
     Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        assert_within_root, atomic_write, cell_to_string, delete_file, set_project_root,
+        validate_safe_path,
+    };
+    use calamine::Data;
+    use std::fs;
+
+    #[test]
+    fn assert_within_root_blocks_escape_allows_inside() {
+        let base = std::env::temp_dir().join(format!("trw_root_{}", std::process::id()));
+        let wiki = base.join("wiki");
+        fs::create_dir_all(&wiki).unwrap();
+        set_project_root(&base);
+
+        // 项目内的新文件（祖先存在）→ 放行
+        let inside = format!("{}/新页.md", wiki.to_string_lossy());
+        assert!(assert_within_root(&inside).is_ok());
+
+        // 项目外的绝对路径 → 拒绝，且带 INVALID_PATH 码
+        let outside = std::env::temp_dir().join(format!("trw_evil_{}.md", std::process::id()));
+        let err = assert_within_root(&outside.to_string_lossy()).unwrap_err();
+        assert!(err.starts_with("INVALID_PATH"));
+
+        fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn validate_safe_path_rejects_parent_dir_traversal() {
+        assert!(validate_safe_path("../escape.md").is_err());
+        assert!(validate_safe_path("wiki/../../etc/passwd").is_err());
+        assert!(validate_safe_path("/Users/x/proj/wiki/../../secret").is_err());
+        // 反斜杠分隔的穿越也必须被拦截（先归一化）
+        assert!(validate_safe_path("..\\..\\windows\\system32").is_err());
+        // 错误信息须带 INVALID_PATH 错误码（项目错误契约）
+        assert!(validate_safe_path("../x").unwrap_err().starts_with("INVALID_PATH"));
+    }
+
+    #[test]
+    fn validate_safe_path_accepts_normal_paths() {
+        assert!(validate_safe_path("wiki/股票/沃格光电.md").is_ok());
+        assert!(validate_safe_path("/Users/x/proj/wiki/index.md").is_ok());
+        assert!(validate_safe_path(".llm-wiki/ingest-cache.json").is_ok());
+        // `..` 只作为文件名子串时不是穿越组件
+        assert!(validate_safe_path("wiki/foo..bar.md").is_ok());
+    }
+
+    #[test]
+    fn atomic_write_persists_content_and_leaves_no_temp() {
+        let dir = std::env::temp_dir().join(format!("trw_atomic_{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("index.md");
+
+        atomic_write(&target, b"first").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "first");
+
+        // 覆盖写也必须原子且替换原内容
+        atomic_write(&target, b"second").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "second");
+
+        // 目录内不应残留 .tmp 临时文件
+        let leftover_tmp = fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .any(|e| e.file_name().to_string_lossy().ends_with(".tmp"));
+        assert!(!leftover_tmp, "temp sidecar left behind");
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn delete_file_rejects_path_traversal() {
+        // 破坏性命令必须先过路径校验：`..` 路径在触碰文件系统前就被拒
+        let err = delete_file("../some-outside-file".to_string()).unwrap_err();
+        assert!(err.starts_with("INVALID_PATH"));
+    }
+
+    #[test]
+    fn cell_to_string_formats_numbers_without_float_artifacts() {
+        assert_eq!(cell_to_string(&Data::Float(10500.0)), "10500");
+        assert_eq!(cell_to_string(&Data::Float(10.5)), "10.5");
+        assert_eq!(cell_to_string(&Data::Int(42)), "42");
+        assert_eq!(cell_to_string(&Data::String("买入".to_string())), "买入");
+        assert_eq!(cell_to_string(&Data::Empty), "");
+    }
 }

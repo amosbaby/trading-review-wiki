@@ -146,9 +146,14 @@ export function parseTradeMarkdown(date: string, content: string): TradeDayStats
 
 // ── Unified FIFO Engine ───────────────────────────────────────────────────────
 
+/** 元转整数分（四舍五入）。FIFO 全程用整数分运算，避免多笔浮点累加漂移。 */
+function toCents(yuan: number): number {
+  return Math.round(yuan * 100)
+}
+
 interface Lot {
   quantity: number
-  costPerShare: number // (成交金额 + 买入相关费用) / 数量
+  costCents: number // 该批次剩余总成本（整数分）
 }
 
 interface UnknownCostSale {
@@ -176,7 +181,7 @@ interface FifoResult {
  * 2. 每只股票累计已实现盈亏
  * 3. 当前持仓批次
  */
-function runFifoEngine(records: TradeStatRecord[]): FifoResult {
+export function runFifoEngine(records: TradeStatRecord[]): FifoResult {
   const sorted = [...records].sort((a, b) => {
     const dtA = `${a.date}T${a.time || "00:00:00"}`
     const dtB = `${b.date}T${b.time || "00:00:00"}`
@@ -184,8 +189,8 @@ function runFifoEngine(records: TradeStatRecord[]): FifoResult {
   })
 
   const holdings = new Map<string, Lot[]>()
-  const dailyRealizedPnL = new Map<string, number>()
-  const stockRealizedPnL = new Map<string, { name: string; pnl: number; fees: number }>()
+  const dailyRealizedCents = new Map<string, number>()
+  const stockRealizedCents = new Map<string, { name: string; pnlCents: number; feesCents: number }>()
   const unknownCostSales = new Map<string, UnknownCostSale[]>()
   let hasUnknownCost = false
 
@@ -193,19 +198,24 @@ function runFifoEngine(records: TradeStatRecord[]): FifoResult {
     const lots = holdings.get(r.code) ?? []
 
     if (r.direction === "buy") {
-      // 买入成本 = 成交金额 + 手续费 + 过户费（A股买入无印花税）
-      const totalCost = Math.abs(r.amount) + r.fee + r.transferFee
-      const costPerShare = r.quantity > 0 ? totalCost / r.quantity : 0
-      lots.push({ quantity: r.quantity, costPerShare })
+      // 买入成本 = 成交金额 + 手续费 + 过户费（A股买入无印花税），整数分存储
+      const costCents = toCents(Math.abs(r.amount)) + toCents(r.fee) + toCents(r.transferFee)
+      lots.push({ quantity: r.quantity, costCents })
       holdings.set(r.code, lots)
     } else {
       let remaining = r.quantity
-      let soldCostBasis = 0
+      let soldCostCents = 0
 
       while (remaining > 0 && lots.length > 0) {
         const lot = lots[0]
         const deduct = Math.min(remaining, lot.quantity)
-        soldCostBasis += deduct * lot.costPerShare
+        // 按剩余股数比例扣减该批次成本（整数分）；吃尽整个批次时直接取余额，避免舍入残留
+        const deductCents =
+          deduct >= lot.quantity
+            ? lot.costCents
+            : Math.round((lot.costCents * deduct) / lot.quantity)
+        soldCostCents += deductCents
+        lot.costCents -= deductCents
         lot.quantity -= deduct
         remaining -= deduct
         if (lot.quantity <= 0) lots.shift()
@@ -213,45 +223,59 @@ function runFifoEngine(records: TradeStatRecord[]): FifoResult {
 
       holdings.set(r.code, lots)
 
+      const grossCents = toCents(r.amount)
+      const feeCents = toCents(r.fee)
+      const stampCents = toCents(r.stampTax)
+      const transferCents = toCents(r.transferFee)
+
       if (remaining > 0) {
         // 卖出数量超过已知持仓 — 缺少期初持仓
         hasUnknownCost = true
-        const netProceeds = r.amount - r.fee - r.stampTax - r.transferFee
+        const netProceedsCents = grossCents - feeCents - stampCents - transferCents
         const unk = unknownCostSales.get(r.code) ?? []
         // 只记录超卖部分对应的净收入（按比例）
-        const unkProceeds = r.quantity > 0 ? netProceeds * (remaining / r.quantity) : 0
-        unk.push({ date: r.date, quantity: remaining, proceeds: unkProceeds })
+        const unkProceedsCents = r.quantity > 0 ? Math.round((netProceedsCents * remaining) / r.quantity) : 0
+        unk.push({ date: r.date, quantity: remaining, proceeds: unkProceedsCents / 100 })
         unknownCostSales.set(r.code, unk)
 
         // 只计算已知成本匹配部分的盈亏（按成交额比例分摊费用）
         const matchedQty = r.quantity - remaining
         if (matchedQty > 0) {
-          const ratio = matchedQty / r.quantity
-          const matchedAmount = r.amount * ratio
-          const matchedFee = r.fee * ratio
-          const matchedStamp = r.stampTax * ratio
-          const matchedTransfer = r.transferFee * ratio
-          const matchedProceeds = matchedAmount - matchedFee - matchedStamp - matchedTransfer
-          const realized = matchedProceeds - soldCostBasis
-          dailyRealizedPnL.set(r.date, (dailyRealizedPnL.get(r.date) ?? 0) + realized)
+          const matchedAmountCents = Math.round((grossCents * matchedQty) / r.quantity)
+          const matchedFeeCents = Math.round((feeCents * matchedQty) / r.quantity)
+          const matchedStampCents = Math.round((stampCents * matchedQty) / r.quantity)
+          const matchedTransferCents = Math.round((transferCents * matchedQty) / r.quantity)
+          const matchedProceedsCents = matchedAmountCents - matchedFeeCents - matchedStampCents - matchedTransferCents
+          const realizedCents = matchedProceedsCents - soldCostCents
+          dailyRealizedCents.set(r.date, (dailyRealizedCents.get(r.date) ?? 0) + realizedCents)
 
-          const s = stockRealizedPnL.get(r.code) ?? { name: r.name, pnl: 0, fees: 0 }
-          s.pnl += realized
-          s.fees += matchedFee + matchedStamp + matchedTransfer
-          stockRealizedPnL.set(r.code, s)
+          const s = stockRealizedCents.get(r.code) ?? { name: r.name, pnlCents: 0, feesCents: 0 }
+          s.pnlCents += realizedCents
+          s.feesCents += matchedFeeCents + matchedStampCents + matchedTransferCents
+          stockRealizedCents.set(r.code, s)
         }
       } else {
         // 全部有成本 basis，正常计算
-        const proceeds = r.amount - r.fee - r.stampTax - r.transferFee
-        const realized = proceeds - soldCostBasis
-        dailyRealizedPnL.set(r.date, (dailyRealizedPnL.get(r.date) ?? 0) + realized)
+        const proceedsCents = grossCents - feeCents - stampCents - transferCents
+        const realizedCents = proceedsCents - soldCostCents
+        dailyRealizedCents.set(r.date, (dailyRealizedCents.get(r.date) ?? 0) + realizedCents)
 
-        const s = stockRealizedPnL.get(r.code) ?? { name: r.name, pnl: 0, fees: 0 }
-        s.pnl += realized
-        s.fees += r.fee + r.stampTax + r.transferFee
-        stockRealizedPnL.set(r.code, s)
+        const s = stockRealizedCents.get(r.code) ?? { name: r.name, pnlCents: 0, feesCents: 0 }
+        s.pnlCents += realizedCents
+        s.feesCents += feeCents + stampCents + transferCents
+        stockRealizedCents.set(r.code, s)
       }
     }
+  }
+
+  // 边界处一次性转回「元」：内部全程整数分，杜绝多笔累加的浮点漂移
+  const dailyRealizedPnL = new Map<string, number>()
+  for (const [date, cents] of dailyRealizedCents) {
+    dailyRealizedPnL.set(date, cents / 100)
+  }
+  const stockRealizedPnL = new Map<string, { name: string; pnl: number; fees: number }>()
+  for (const [code, s] of stockRealizedCents) {
+    stockRealizedPnL.set(code, { name: s.name, pnl: s.pnlCents / 100, fees: s.feesCents / 100 })
   }
 
   return { dailyRealizedPnL, stockRealizedPnL, holdings, unknownCostSales, hasUnknownCost }
@@ -391,7 +415,7 @@ export function calculateCurrentHoldings(
   for (const [code, lots] of fifo.holdings.entries()) {
     const totalQty = lots.reduce((s, l) => s + l.quantity, 0)
     if (totalQty <= 0) continue
-    const totalCost = lots.reduce((s, l) => s + l.quantity * l.costPerShare, 0)
+    const totalCost = lots.reduce((s, l) => s + l.costCents, 0) / 100
     const avgCost = totalQty > 0 ? totalCost / totalQty : 0
     const marketPrice = marketPrices[code] ?? 0
     const unrealizedPnL = marketPrice > 0 ? (marketPrice - avgCost) * totalQty : 0

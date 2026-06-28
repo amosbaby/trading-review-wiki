@@ -7,8 +7,11 @@ import { useActivityStore } from "@/stores/activity-store"
 import { useReviewStore, type ReviewItem } from "@/stores/review-store"
 import { getFileName, normalizePath } from "@/lib/path-utils"
 import { checkIngestCache, saveIngestCache } from "@/lib/ingest-cache"
+import { buildWriteInstructions } from "./ingest-prompts"
 
-const FILE_BLOCK_REGEX = /---FILE:\s*([^\n-]+?)\s*---\n([\s\S]*?)---END FILE---/g
+// 路径捕获用 [^\n]+? 而非 [^\n-]+?：后者会排除连字符，导致 kebab-case / 日期前缀路径
+// （如 wiki/概念/mean-reversion.md、wiki/sources/2026-06-17-复盘.md）整块静默丢弃、永不写盘。
+const FILE_BLOCK_REGEX = /---FILE:\s*([^\n]+?)\s*---\n([\s\S]*?)---END FILE---/g
 
 export const LANGUAGE_RULE = "## Language Rule\n- ALWAYS match the language of the source document. If the source is in Chinese, write in Chinese. If in English, write in English. Wiki page titles, content, and descriptions should all be in the same language as the source material."
 
@@ -66,9 +69,13 @@ export async function autoIngest(
     return cachedFiles
   }
 
-  const truncatedContent = sourceContent.length > 100000
+  const wasTruncated = sourceContent.length > 100000
+  const truncatedContent = wasTruncated
     ? sourceContent.slice(0, 100000) + "\n\n[...truncated...]"
     : sourceContent
+  if (wasTruncated) {
+    console.warn(`autoIngest: 源 "${fileName}" 长度 ${sourceContent.length} 超过 100000 字符，仅分析前 100000 字符，尾部未纳入。`)
+  }
 
   // ── Step 1: Analysis ──────────────────────────────────────────
   // LLM reads the source and produces a structured analysis:
@@ -139,8 +146,11 @@ export async function autoIngest(
   // ── Step 3: Write files ───────────────────────────────────────
   activity.updateItem(activityId, { detail: "Writing files..." })
   let writtenPaths: string[] = []
+  let failedPaths: string[] = []
   try {
-    writtenPaths = await writeFileBlocks(pp, generation)
+    const res = await writeFileBlocks(pp, generation)
+    writtenPaths = res.written
+    failedPaths = res.failed
   } catch (err) {
     console.error("Failed to write wiki files:", err)
     activity.updateItem(activityId, { status: "error", detail: `Write failed: ${err instanceof Error ? err.message : String(err)}` })
@@ -196,7 +206,8 @@ export async function autoIngest(
   }
 
   // ── Step 5: Save to cache ───────────────────────────────────
-  if (writtenPaths.length > 0) {
+  // 仅当全部文件块都写成功才缓存——否则部分写入会被标记"已完成"而永不重试
+  if (writtenPaths.length > 0 && failedPaths.length === 0) {
     await saveIngestCache(pp, fileName, sourceContent, writtenPaths)
   }
 
@@ -223,11 +234,11 @@ export async function autoIngest(
   }
 
   const detail = writtenPaths.length > 0
-    ? `${writtenPaths.length} files written${reviewItems.length > 0 ? `, ${reviewItems.length} review item(s)` : ""}`
+    ? `${writtenPaths.length} files written${reviewItems.length > 0 ? `, ${reviewItems.length} review item(s)` : ""}${failedPaths.length > 0 ? `；${failedPaths.length} 个写入失败，未缓存，将于下次重试` : ""}${wasTruncated ? "；⚠️ 源文件过大，已截断至 100K，尾部未分析" : ""}`
     : "No files generated"
 
   activity.updateItem(activityId, {
-    status: writtenPaths.length > 0 ? "done" : "error",
+    status: writtenPaths.length > 0 && failedPaths.length === 0 ? "done" : "error",
     detail,
     filesWritten: writtenPaths,
   })
@@ -238,8 +249,9 @@ export async function autoIngest(
 async function writeFileBlocks(
   projectPath: string,
   text: string,
-): Promise<string[]> {
-  const writtenPaths: string[] = []
+): Promise<{ written: string[]; failed: string[] }> {
+  const written: string[] = []
+  const failed: string[] = []
   const matches = text.matchAll(FILE_BLOCK_REGEX)
 
   for (const match of matches) {
@@ -256,13 +268,25 @@ async function writeFileBlocks(
       } else {
         await writeFile(fullPath, content)
       }
-      writtenPaths.push(relativePath)
+      written.push(relativePath)
     } catch (err) {
       console.error(`Failed to write ${fullPath}:`, err)
+      failed.push(relativePath)
     }
   }
 
-  return writtenPaths
+  // Fail loud：LLM 输出里出现了 ---FILE: 标记但没解析成对应文件块（块格式错误/缺 ---END FILE---/
+  // 分隔符出现在正文里），否则这些内容会静默消失。
+  const markerCount = (text.match(/---FILE:/g) ?? []).length
+  const parsedCount = written.length + failed.length
+  if (markerCount > parsedCount) {
+    console.warn(
+      `writeFileBlocks: 检测到 ${markerCount} 个 ---FILE: 标记，但仅解析出 ${parsedCount} 个文件块；` +
+        `${markerCount - parsedCount} 个块可能格式错误被丢弃`,
+    )
+  }
+
+  return { written, failed }
 }
 
 const REVIEW_BLOCK_REGEX = /---REVIEW:\s*(\w[\w-]*)\s*\|\s*(.+?)\s*---\n([\s\S]*?)---END REVIEW---/g
@@ -385,9 +409,6 @@ function buildAnalysisPrompt(purpose: string, index: string): string {
  * Step 2 prompt: AI takes its own analysis and generates wiki files + review items.
  */
 function buildGenerationPrompt(schema: string, purpose: string, index: string, sourceFileName: string, overview?: string, wikiDirs?: string[]): string {
-  // Use original filename (without extension) as the source summary page name
-  const sourceBaseName = sourceFileName.replace(/\.[^.]+$/, "")
-
   return [
     "You are a wiki maintainer. Based on the analysis provided, generate wiki files.",
     "",
@@ -397,104 +418,7 @@ function buildGenerationPrompt(schema: string, purpose: string, index: string, s
     `The original source file is: **${sourceFileName}**`,
     `All wiki pages generated from this source MUST include this filename in their frontmatter \`sources\` field.`,
     "",
-    "## Output Format",
-    "",
-    "Output each wiki file in this exact format:",
-    "",
-    "---FILE: wiki/sources/filename.md---",
-    "(complete file content with YAML frontmatter)",
-    "---END FILE---",
-    "",
-    "Generate:",
-    `1. A source summary page at **wiki/sources/${sourceBaseName}.md** (MUST use this exact path)`,
-    `2. Entity/concept/strategy/stock pages in the appropriate wiki subdirectory. Available directories: ${wikiDirs && wikiDirs.length > 0 ? wikiDirs.join(", ") : "wiki/entities/, wiki/concepts/"}.`,
-    `   CRITICAL RULES:`,
-    `   (a) You MUST use ONLY the directories listed above. Do NOT create any new directories.`,
-    `   (b) If a Chinese directory exists for a page type (e.g. wiki/股票/, wiki/策略/, wiki/模式/), you MUST use the Chinese directory and NEVER use its English equivalent (e.g. wiki/stocks/, wiki/strategies/, wiki/patterns/).`,
-    `   (c) The frontmatter \`type\` field determines the directory. Map: 股票→wiki/股票/, 策略→wiki/策略/, 模式→wiki/模式/, 错误→wiki/错误/, 市场环境→wiki/市场环境/, 进化→wiki/进化/, 总结→wiki/总结/. If no matching dir exists, use the closest available one.`,
-    `   (d) Filenames inside subdirectories must be kebab-case, e.g. wiki/股票/沃格光电.md.`,
-    "4. An updated wiki/index.md — add new entries to existing categories, preserve all existing entries",
-    "5. A log entry for wiki/log.md (just the new entry to append, format: ## [YYYY-MM-DD] ingest | Title)",
-    "6. An updated wiki/overview.md — a high-level summary of what the entire wiki covers, updated to reflect the newly ingested source. This should be a comprehensive 2-5 paragraph overview of ALL topics in the wiki, not just the new source.",
-    "",
-    "## Frontmatter Rules (CRITICAL)",
-    "",
-    "Every page MUST have YAML frontmatter with these fields:",
-    "```yaml",
-    "---",
-    "type: source | 股票 | 策略 | 模式 | 错误 | 市场环境 | 进化 | 总结 | 预测",
-    "title: Human-readable title",
-    "created: YYYY-MM-DD",
-    "updated: YYYY-MM-DD",
-    "tags: []",
-    "related: []",
-    `sources: ["${sourceFileName}"]  # MUST contain the original source filename`,
-    "confidence_grade: B  # A/B/C/D/E — see rules below",
-    "confidence_reason: 基于2份来源的分析",
-    "---",
-    "```",
-    "",
-    `IMPORTANT: The exact \`type\` values MUST follow the Wiki Schema above. If the schema defines Chinese types (e.g. \`策略\`, \`股票\`, \`模式\`, \`错误\`, \`市场环境\`, \`进化\`, \`总结\`, \`预测\`), use those Chinese values. Do NOT use English types like \`entity\` or \`concept\` when Chinese equivalents are defined in the schema.`,
-    `CRITICAL: The frontmatter \`type\` field must match the directory where the file is placed. For example, a file at \`wiki/股票/沃格光电.md\` must have \`type: 股票\`, NOT \`type: entity\` or \`type: 个股\`.`,
-    "",
-    `The \`sources\` field MUST always contain "${sourceFileName}" — this links the wiki page back to the original uploaded document.`,
-    "",
-    "## Confidence Rules",
-    "",
-    "Each page MUST include a `confidence_grade` field. Do NOT guess a number. Instead, evaluate the evidence quality and pick a grade:",
-    "",
-    "| Grade | Condition | Example |",
-    "|-------|-----------|---------|",
-    "| A | 3+ independent sources confirm, no contradictions, recently verified | 研报+交割单+复盘三重验证 |",
-    "| B | 2+ sources support, no known contradictions | 研报+复盘验证 |",
-    "| C | Single source, or limited evidence | 仅一份研报 |",
-    "| D | Speculative, based on reasoning with little direct evidence | 基于盘面推测 |",
-    "| E | Hypothesis/guess, explicitly needs verification | 初步猜想 |",
-    "",
-    "Also include `confidence_reason`: a brief explanation of why this grade was chosen (e.g. '基于2份研报和1份交割单验证').",
-    "",
-    "Other rules:",
-    "- Use [[wikilink]] syntax for cross-references between pages",
-    "- Use kebab-case filenames",
-    "- Follow the analysis recommendations on what to emphasize",
-    "- If the analysis found connections to existing pages, add cross-references",
-    "",
-    "## Review Items",
-    "",
-    "After the FILE blocks, output REVIEW blocks for anything that needs human judgment:",
-    "",
-    "---REVIEW: type | Title---",
-    "Description of what needs the user's attention.",
-    "OPTIONS: (see allowed options below)",
-    "PAGES: wiki/page1.md, wiki/page2.md",
-    "SEARCH: search query 1 | search query 2 | search query 3",
-    "---END REVIEW---",
-    "",
-    "Review types and when to use:",
-    "- contradiction: the analysis found conflicts with existing wiki content",
-    "- duplicate: an entity/concept might already exist under a different name in the index",
-    "- missing-page: an important concept is referenced but has no dedicated page",
-    "- suggestion: ideas for further research, related sources to look for, or connections worth exploring",
-    "",
-    "## OPTIONS Rules (CRITICAL — only use these predefined options):",
-    "",
-    "For each review type, use ONLY these allowed OPTIONS:",
-    "",
-    "- contradiction: OPTIONS: Create Page | Skip",
-    "- duplicate: OPTIONS: Create Page | Skip",
-    "- missing-page: OPTIONS: Create Page | Skip",
-    "- suggestion: OPTIONS: Create Page | Skip",
-    "",
-    "The user also has a 'Deep Research' button (auto-added by the system) that triggers web search.",
-    "Do NOT invent custom option labels. Only use 'Create Page' and 'Skip'.",
-    "",
-    "IMPORTANT for suggestion and missing-page types:",
-    "- The SEARCH field must contain 2-3 web search queries optimized for finding relevant papers, articles, or documentation.",
-    "- These should be specific, keyword-rich queries suitable for a search engine — NOT titles or sentences.",
-    "- Example: for a suggestion about 'automated debt detection in AI-generated code', good SEARCH queries would be:",
-    "  SEARCH: automated technical debt detection AI generated code | software quality metrics LLM code generation | static analysis tools agentic software development",
-    "",
-    "Only create reviews for things that genuinely need human input. Don't create trivial reviews.",
+    ...buildWriteInstructions({ sourceFileName, wikiDirs }),
     "",
     purpose ? `## Wiki Purpose\n${purpose}` : "",
     schema ? `## Wiki Schema\n${schema}` : "",
@@ -611,47 +535,23 @@ export async function executeIngestWrites(
     .filter((m) => m.role !== "system")
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))
 
+  // 扫描实际存在的 wiki 子目录，让目录纪律规则准确（与 autoIngest 一致）
+  let wikiDirs: string[] = []
+  try {
+    const wikiTree = await listDirectory(`${pp}/wiki`)
+    wikiDirs = wikiTree.filter((n) => n.is_dir).map((n) => `wiki/${n.name}/`)
+  } catch {
+    // ignore
+  }
+
   const writePrompt = [
     "Based on our discussion, please generate the wiki files that should be created or updated.",
     "",
     LANGUAGE_RULE,
     "",
-    "## Output Format",
-    "",
-    "Output each wiki file in this exact format:",
-    "",
-    "---FILE: wiki/path/filename.md---",
-    "(complete file content with YAML frontmatter)",
-    "---END FILE---",
-    "",
-    "Generate:",
-    "1. A source summary page at wiki/sources/{filename}.md",
-    "2. Entity/concept/strategy/stock pages in the appropriate wiki subdirectory",
-    "3. An updated wiki/index.md — add new entries, preserve existing ones",
-    "4. A log entry for wiki/log.md",
-    "5. An updated wiki/overview.md",
-    "",
-    "## Frontmatter Rules (CRITICAL)",
-    "",
-    "Every page MUST have YAML frontmatter with these fields:",
-    "```yaml",
-    "---",
-    "type: source | 股票 | 策略 | 模式 | 错误 | 市场环境 | 进化 | 总结 | 预测",
-    "title: Human-readable title",
-    "created: YYYY-MM-DD",
-    "updated: YYYY-MM-DD",
-    "tags: []",
-    "related: []",
-    "sources: []  # MUST contain the original source filename",
-    "confidence_grade: B  # A/B/C/D/E",
-    "confidence_reason: 基于2份来源的分析",
-    "---",
-    "```",
-    "",
-    "Other rules:",
-    "- Use [[wikilink]] syntax for cross-references between pages",
-    "- Use kebab-case filenames",
-    "- Follow the analysis recommendations on what to emphasize",
+    // 复用与 autoIngest 相同的写入指令（含置信度评级、目录纪律、review 规范），
+    // 修复此前交互写入路径缺这些规则、产出质量更低的问题。
+    ...buildWriteInstructions({ wikiDirs }),
     "",
     schema ? `## Wiki Schema\n${schema}` : "",
     index ? `## Current Wiki Index\n${index}` : "",
@@ -692,7 +592,11 @@ export async function executeIngestWrites(
   // Write files
   let writtenPaths: string[] = []
   try {
-    writtenPaths = await writeFileBlocks(pp, generation)
+    const res = await writeFileBlocks(pp, generation)
+    writtenPaths = res.written
+    if (res.failed.length > 0) {
+      console.error(`${res.failed.length} wiki file(s) failed to write:`, res.failed)
+    }
   } catch (err) {
     console.error("Failed to write wiki files:", err)
   }

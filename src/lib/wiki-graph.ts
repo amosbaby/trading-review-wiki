@@ -2,6 +2,7 @@ import { readFile, listDirectory } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { buildRetrievalGraph, calculateRelevance } from "./graph-relevance"
 import { normalizePath } from "@/lib/path-utils"
+import { flattenMdFiles, fileNameToId, extractWikilinks, extractTitle, resolveTarget } from "@/lib/wiki-link"
 import Graph from "graphology"
 import louvain from "graphology-communities-louvain"
 
@@ -112,48 +113,10 @@ function detectCommunities(
   return { assignments, communities }
 }
 
-const WIKILINK_REGEX = /\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g
-
-function flattenMdFiles(nodes: FileNode[]): FileNode[] {
-  const files: FileNode[] = []
-  for (const node of nodes) {
-    if (node.is_dir && node.children) {
-      files.push(...flattenMdFiles(node.children))
-    } else if (!node.is_dir && node.name.endsWith(".md")) {
-      files.push(node)
-    }
-  }
-  return files
-}
-
-function extractTitle(content: string, fileName: string): string {
-  const frontmatterTitleMatch = content.match(/^---\n[\s\S]*?^title:\s*["']?(.+?)["']?\s*$/m)
-  if (frontmatterTitleMatch) return frontmatterTitleMatch[1].trim()
-
-  const headingMatch = content.match(/^#\s+(.+)$/m)
-  if (headingMatch) return headingMatch[1].trim()
-
-  return fileName.replace(/\.md$/, "").replace(/-/g, " ")
-}
-
 function extractType(content: string): string {
   const frontmatterTypeMatch = content.match(/^---\n[\s\S]*?^type:\s*["']?(.+?)["']?\s*$/m)
   if (frontmatterTypeMatch) return frontmatterTypeMatch[1].trim().toLowerCase()
   return "other"
-}
-
-function extractWikilinks(content: string): string[] {
-  const links: string[] = []
-  const regex = new RegExp(WIKILINK_REGEX.source, "g")
-  let match: RegExpExecArray | null
-  while ((match = regex.exec(content)) !== null) {
-    links.push(match[1].trim())
-  }
-  return links
-}
-
-function fileNameToId(fileName: string): string {
-  return fileName.replace(/\.md$/, "")
 }
 
 export async function buildWikiGraph(
@@ -215,11 +178,12 @@ export async function buildWikiGraph(
   }
 
   const rawEdges: GraphEdge[] = []
+  const nodeIds = new Set(nodeMap.keys())
 
   for (const [sourceId, nodeData] of nodeMap) {
     for (const targetRaw of nodeData.links) {
-      // Normalize target: try matching by id (case-insensitive, hyphen/space)
-      const targetId = resolveTarget(targetRaw, nodeMap)
+      // 解析链接目标：直配 / 去前缀 / 归一化（含 NFKC 全角折叠）
+      const targetId = resolveTarget(targetRaw, nodeIds)
       if (targetId === null) continue
       if (targetId === sourceId) continue
 
@@ -283,27 +247,4 @@ export async function buildWikiGraph(
   }))
 
   return { nodes, edges, communities }
-}
-
-function resolveTarget(
-  raw: string,
-  nodeMap: Map<string, { id: string }>,
-): string | null {
-  // Direct match
-  if (nodeMap.has(raw)) return raw
-
-  // Handle prefixed links like "股票/英维克" → match "英维克"
-  const basename = raw.includes("/") ? raw.split("/").pop()! : raw
-  if (nodeMap.has(basename)) return basename
-
-  // Normalize: lowercase, replace spaces with hyphens and vice versa
-  const normalized = basename.toLowerCase().replace(/\s+/g, "-")
-  for (const id of nodeMap.keys()) {
-    const idLower = id.toLowerCase()
-    if (idLower === normalized) return id
-    if (idLower === basename.toLowerCase()) return id
-    if (idLower.replace(/\s+/g, "-") === normalized) return id
-  }
-
-  return null
 }

@@ -375,9 +375,15 @@ export function GraphView() {
   }, [project])
 
   useEffect(() => {
-    if (dataVersion !== lastLoadedVersion.current) {
+    if (dataVersion === lastLoadedVersion.current) return
+    // 首次加载立即执行；后续 dataVersion 连续变化（如批量导入逐文件 bumpDataVersion）做 debounce
+    // 合并，避免每次 ingest 都触发一次 O(n²) 全量重建（批量导入时反复重建会撞 3000 节点性能红线）
+    if (lastLoadedVersion.current === -1) {
       loadGraph()
+      return
     }
+    const timer = setTimeout(() => loadGraph(), 500)
+    return () => clearTimeout(timer)
   }, [loadGraph, dataVersion])
 
   const handleNodeClick = useCallback(

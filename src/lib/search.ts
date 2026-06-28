@@ -1,6 +1,7 @@
 import { readFile, listDirectory } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { normalizePath } from "@/lib/path-utils"
+import { flattenMdFiles, extractTitle } from "@/lib/wiki-link"
 
 export interface SearchResult {
   path: string
@@ -106,18 +107,6 @@ function tokenMatchScore(text: string, tokens: readonly string[]): number {
   return score
 }
 
-function flattenMdFiles(nodes: FileNode[]): FileNode[] {
-  const files: FileNode[] = []
-  for (const node of nodes) {
-    if (node.is_dir && node.children) {
-      files.push(...flattenMdFiles(node.children))
-    } else if (!node.is_dir && node.name.endsWith(".md")) {
-      files.push(node)
-    }
-  }
-  return files
-}
-
 function flattenAllFiles(nodes: FileNode[]): FileNode[] {
   const files: FileNode[] = []
   for (const node of nodes) {
@@ -128,19 +117,6 @@ function flattenAllFiles(nodes: FileNode[]): FileNode[] {
     }
   }
   return files
-}
-
-function extractTitle(content: string, fileName: string): string {
-  // Try YAML frontmatter title
-  const frontmatterMatch = content.match(/^---\n[\s\S]*?^title:\s*["']?(.+?)["']?\s*$/m)
-  if (frontmatterMatch) return frontmatterMatch[1].trim()
-
-  // Try first heading
-  const headingMatch = content.match(/^#\s+(.+)$/m)
-  if (headingMatch) return headingMatch[1].trim()
-
-  // Fall back to filename
-  return fileName.replace(/\.md$/, "").replace(/-/g, " ")
 }
 
 function buildSnippet(content: string, query: string): string {

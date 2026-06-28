@@ -224,6 +224,9 @@ related: []
 }"#;
     write_file_inner(root.join(".obsidian/core-plugins.json"), obsidian_core_plugins)?;
 
+    // 记录项目根，启用 fs 命令的边界校验（C4 深层路径加固）
+    crate::commands::fs::set_project_root(&root);
+
     Ok(WikiProject {
         name,
         path: root.to_string_lossy().to_string(),
@@ -261,6 +264,9 @@ pub fn open_project(path: String) -> Result<WikiProject, String> {
         .and_then(|n| n.to_str())
         .unwrap_or("Unknown")
         .to_string();
+
+    // 记录项目根，启用 fs 命令的边界校验（C4 深层路径加固）
+    crate::commands::fs::set_project_root(root);
 
     Ok(WikiProject { name, path })
 }

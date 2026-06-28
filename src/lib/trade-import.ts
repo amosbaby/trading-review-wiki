@@ -1,5 +1,6 @@
 import Papa from "papaparse"
 import * as XLSX from "xlsx"
+import { runFifoEngine, formatMoney } from "./trade-stats"
 
 export interface TradeRecord {
   date: string // YYYY-MM-DD
@@ -664,13 +665,6 @@ export function parseTradeRecordsWithMapping(
   const records: TradeRecord[] = []
   const skipReasons: string[] = []
 
-  console.log(`[trade-import] parseTradeRecordsWithMapping: headerRowIndex=${headerRowIndex}, rows=${rows.length}`)
-  console.log(`[trade-import] mapping:`, JSON.stringify(mapping))
-  // Log first few rows for debugging
-  for (let i = headerRowIndex; i < Math.min(rows.length, headerRowIndex + 5); i++) {
-    console.log(`[trade-import] row ${i}:`, JSON.stringify(rows[i]))
-  }
-
   // Only check required columns for row length — optional columns (time, fee, etc.) should not skip the row
   const requiredCols = [mapping.date, mapping.code, mapping.name, mapping.direction, mapping.quantity, mapping.price, mapping.amount]
     .filter((c): c is number => c != null)
@@ -689,7 +683,6 @@ export function parseTradeRecordsWithMapping(
 
     if (maxRequiredCol >= row.length) {
       const reason = `row ${i}: row.length=${row.length} < maxRequiredCol=${maxRequiredCol}`
-      console.log(`[trade-import] Skip ${reason}`)
       skipReasons.push(reason)
       continue
     }
@@ -698,7 +691,6 @@ export function parseTradeRecordsWithMapping(
     const date = mapping.date != null ? normalizeDate(stripExcelFormula(String(dateRaw ?? "").trim())) : ""
     if (!date) {
       const reason = `row ${i}: dateRaw="${dateRaw}" normalized="${stripExcelFormula(String(dateRaw ?? "").trim())}"`
-      console.log(`[trade-import] Skip ${reason}`)
       skipReasons.push(reason)
       continue
     }
@@ -707,7 +699,6 @@ export function parseTradeRecordsWithMapping(
     let code = mapping.code != null ? stripExcelFormula(String(codeRaw ?? "").trim()) : ""
     if (!code) {
       const reason = `row ${i}: codeRaw="${codeRaw}"`
-      console.log(`[trade-import] Skip ${reason}`)
       skipReasons.push(reason)
       continue
     }
@@ -716,7 +707,6 @@ export function parseTradeRecordsWithMapping(
     if (mapping.direction != null) {
       const dirRaw = row[mapping.direction]
       direction = parseDirection(dirRaw)
-      console.log(`[trade-import] Row ${i}: dirRaw="${dirRaw}" parsed="${direction}"`)
     }
 
     // Fallback: 从发生金额推断
@@ -735,7 +725,6 @@ export function parseTradeRecordsWithMapping(
 
     if (direction === null) {
       const reason = `row ${i}: direction=null after all fallbacks (dirRaw="${mapping.direction != null ? row[mapping.direction] : 'no mapping'}")`
-      console.log(`[trade-import] Skip ${reason}`)
       skipReasons.push(reason)
       continue
     }
@@ -769,7 +758,6 @@ export function parseTradeRecordsWithMapping(
     })
   }
 
-  console.log(`[trade-import] parseTradeRecordsWithMapping: parsed ${records.length} records, skipped ${skipReasons.length} rows`)
   return { records, skipReasons }
 }
 
@@ -990,11 +978,6 @@ export function groupRecordsByDate(records: TradeRecord[]): Map<string, TradeRec
 
 // ==================== FIFO 持仓盈亏计算 ====================
 
-interface Lot {
-  quantity: number
-  costPerShare: number // (成交金额 + 全部费用) / 数量
-}
-
 /**
  * 基于先进先出(FIFO)计算每日已实现盈亏。
  * 买入增加持仓批次，卖出按最早批次扣减并计算盈亏。
@@ -1006,70 +989,13 @@ interface Lot {
  * 建议：如交割单中包含此类记录，应通过摘要/备注列提前过滤，或在 wiki 中手动标注并调整持仓成本。
  */
 export function calculateFifoPnL(allRecords: TradeRecord[]): { datePnL: Map<string, number>; hasUnknownCost: boolean } {
-  const sorted = [...allRecords].sort((a, b) => {
-    const dtA = `${a.date}T${a.time || "00:00:00"}`
-    const dtB = `${b.date}T${b.time || "00:00:00"}`
-    return dtA.localeCompare(dtB)
-  })
-
-  const holdings = new Map<string, Lot[]>()
-  const datePnL = new Map<string, number>()
-  let hasUnknownCost = false
-
-  for (const r of sorted) {
-    const lots = holdings.get(r.code) ?? []
-
-    if (r.direction === "buy") {
-      // 买入成本 = 成交金额 + 手续费 + 过户费（A股买入无印花税）
-      const totalCost = Math.abs(r.amount) + r.fee + r.transferFee
-      const costPerShare = r.quantity > 0 ? totalCost / r.quantity : 0
-      lots.push({ quantity: r.quantity, costPerShare })
-      holdings.set(r.code, lots)
-    } else {
-      let remainingQty = r.quantity
-      let soldCost = 0
-
-      while (remainingQty > 0 && lots.length > 0) {
-        const lot = lots[0]
-        const deduct = Math.min(remainingQty, lot.quantity)
-        soldCost += deduct * lot.costPerShare
-        lot.quantity -= deduct
-        remainingQty -= deduct
-        if (lot.quantity <= 0) lots.shift()
-      }
-
-      holdings.set(r.code, lots)
-
-      if (remainingQty > 0) {
-        // 卖出数量超过已知持仓 — 缺少期初持仓，成本未知
-        hasUnknownCost = true
-        // 只计算已知成本匹配部分的盈亏（按成交额比例分摊费用）
-        const matchedQty = r.quantity - remainingQty
-        if (matchedQty > 0) {
-          const ratio = matchedQty / r.quantity
-          const matchedAmount = r.amount * ratio
-          const matchedFee = r.fee * ratio
-          const matchedStamp = r.stampTax * ratio
-          const matchedTransfer = r.transferFee * ratio
-          const realizedPnL = matchedAmount - soldCost - matchedFee - matchedStamp - matchedTransfer
-          datePnL.set(r.date, (datePnL.get(r.date) ?? 0) + realizedPnL)
-        }
-      } else {
-        // 全部有成本 basis，正常计算
-        const realizedPnL = r.amount - soldCost - r.fee - r.stampTax - r.transferFee
-        datePnL.set(r.date, (datePnL.get(r.date) ?? 0) + realizedPnL)
-      }
-    }
-  }
-
-  return { datePnL, hasUnknownCost }
+  // 复用 trade-stats 的统一 FIFO 引擎（整数分），消除两份算法、防止漂移。
+  // TradeRecord 是 TradeStatRecord 的结构超集，可直接传入。
+  const { dailyRealizedPnL, hasUnknownCost } = runFifoEngine(allRecords)
+  return { datePnL: dailyRealizedPnL, hasUnknownCost }
 }
 
 // ==================== Markdown 生成 ====================
-
-function formatMoney(n: number): string {
-  return n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
 
 export function buildTradeMarkdown(date: string, records: TradeRecord[], realizedPnL?: number): string {
   const sorted = [...records].sort((a, b) => (a.time || "").localeCompare(b.time || ""))

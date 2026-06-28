@@ -2,6 +2,7 @@ import { readFile, listDirectory } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { normalizePath } from "@/lib/path-utils"
 import { extractFrontmatterData } from "@/lib/frontmatter"
+import { flattenMdFiles, fileNameToId, extractWikilinks, resolveTarget } from "@/lib/wiki-link"
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,8 +26,6 @@ export interface RetrievalGraph {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-const WIKILINK_REGEX = /\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g
 
 const WEIGHTS = {
   directLink: 3.0,
@@ -53,22 +52,6 @@ let cachedGraph: RetrievalGraph | null = null
 // Helpers (pure)
 // ---------------------------------------------------------------------------
 
-function flattenMdFiles(nodes: readonly FileNode[]): FileNode[] {
-  const files: FileNode[] = []
-  for (const node of nodes) {
-    if (node.is_dir && node.children) {
-      files.push(...flattenMdFiles(node.children))
-    } else if (!node.is_dir && node.name.endsWith(".md")) {
-      files.push(node)
-    }
-  }
-  return files
-}
-
-function fileNameToId(fileName: string): string {
-  return fileName.replace(/\.md$/, "")
-}
-
 function extractGraphFrontmatter(content: string): { title: string; type: string; sources: string[] } {
   const fm = extractFrontmatterData(content)
 
@@ -85,37 +68,6 @@ function extractGraphFrontmatter(content: string): { title: string; type: string
     type: fm?.type && typeof fm.type === "string" ? fm.type.trim().toLowerCase() : "other",
     sources,
   }
-}
-
-function extractWikilinks(content: string): string[] {
-  const links: string[] = []
-  const regex = new RegExp(WIKILINK_REGEX.source, "g")
-  let match: RegExpExecArray | null
-  while ((match = regex.exec(content)) !== null) {
-    links.push(match[1].trim())
-  }
-  return links
-}
-
-function resolveTarget(
-  raw: string,
-  nodeIds: ReadonlySet<string>,
-): string | null {
-  // Direct match
-  if (nodeIds.has(raw)) return raw
-
-  // Handle prefixed links like "股票/英维克" → match "英维克"
-  const basename = raw.includes("/") ? raw.split("/").pop()! : raw
-  if (nodeIds.has(basename)) return basename
-
-  const normalized = basename.toLowerCase().replace(/\s+/g, "-")
-  for (const id of nodeIds) {
-    const idLower = id.toLowerCase()
-    if (idLower === normalized) return id
-    if (idLower === basename.toLowerCase()) return id
-    if (idLower.replace(/\s+/g, "-") === normalized) return id
-  }
-  return null
 }
 
 function getNeighbors(node: RetrievalNode): ReadonlySet<string> {

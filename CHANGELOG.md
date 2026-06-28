@@ -4,6 +4,60 @@
 
 ---
 
+## v0.8.6 — 2026-06-28
+
+> 第三轮（按优先级整治模糊/重复/不优雅）：C1 共享 wikilink 模块 + 中文全角归一；C2 合并 LLM 写入指令、补回交互路径质量；C4 项目根边界校验（canonicalize + 前缀，零前端改动）。闭环验证（vitest 49 / tsc / cargo test 8）。
+
+### 改进（Improvement）
+
+- **抽出共享 `wiki-link.ts`，消除三处链接逻辑重复**：`resolveTarget`/`extractWikilinks`/`flattenMdFiles`/`fileNameToId`/`extractTitle`/`WIKILINK_REGEX` 此前在 `wiki-graph.ts`、`graph-relevance.ts`、`search.ts` 各有一份逐字拷贝，任一改动都会让「图谱边」与「相关性权重」对链接的判定产生分歧。已统一到 `src/lib/wiki-link.ts`（含单测）。
+- **链接解析支持全角归一（NFKC）**：新增 `normalizeKey`（`String.normalize("NFKC")` + 小写 + 空白转连字符），修复 `[[ＡＩ测试]]`（全角）无法匹配 `ai测试` 等问题。**有意不引入繁简（opencc）依赖**——本库为简体 A 股资料，繁简混用概率极低，不值当。
+- **合并 LLM 写入指令、补回交互写入路径缺失的规则**：`autoIngest`（`buildGenerationPrompt`）与交互式 `executeIngestWrites` 此前各维护一份写入指令，后者缺少置信度评级表、目录纪律 CRITICAL RULES、review/OPTIONS 规范 → 交互写入产出质量更低且两份必然漂移。已抽出共享 `ingest-prompts.ts: buildWriteInstructions()`，两条路径复用（`autoIngest` 的 prompt 逐字不变，交互路径补齐全部规则；含结构性单测）。
+
+### 安全（Security）
+
+- **项目根边界校验（C4，深层路径加固）**：新增 `assert_within_root` —— 在 `validate_safe_path` 的 `..` 校验之外，对写/删/移命令（`write_file`/`write_binary_file`/`create_directory`/`delete_file`，以及 `copy_file`/`copy_directory`/`rename_file` 的目标路径）追加「canonicalize 后必须落在项目根内」的校验，拦截绝对路径越界与符号链接逃逸（`copy`/`rename` 只校验目标，不挡外部文件导入）。项目根由 `open_project`/`create_project` 在后端记录（`set_project_root`，**零前端改动**）；未设置时优雅回退，绝不破坏写入。含单测。
+
+---
+
+## v0.8.5 — 2026-06-28
+
+> 第二轮对抗式审查：消除重复/模糊/不优雅，并修复一个会静默丢文件的真实 bug。每条均闭环验证（vitest 37 / tsc / cargo test 7）。
+
+### 修复（Bug Fix）
+
+- **修复带连字符的 wiki 路径被静默丢弃**：`ingest.ts` 的 `FILE_BLOCK_REGEX` 路径捕获用 `[^\n-]+?` 误把连字符排除，导致 LLM 生成的 `wiki/概念/mean-reversion.md`、`wiki/sources/2026-06-17-复盘.md` 等 kebab-case / 日期前缀路径整块匹配失败、永不写盘（已实测复现）。已改为 `[^\n]+?`。并新增「标记数 vs 解析块数」校验：出现 `---FILE:` 标记却没解析出对应块时 console.warn 告警，不再静默。
+- **补全路径穿越校验缺口**：上一轮只给 `write_file`/`write_binary_file`/`create_directory` 加了 `validate_safe_path`，遗漏了同样有破坏性副作用的 `copy_file`/`copy_directory`/`delete_file`/`rename_file`（其中 `delete_file` 用 `remove_dir_all`，`..` 路径可删项目外）。已全部补上（copy/rename 对 source 与 destination 都校验），并新增 `delete_file` 拒穿越单测。
+
+### 改进（Improvement）
+
+- **合并两套 FIFO 引擎**：`trade-import.ts` 的 `calculateFifoPnL` 原是 `trade-stats.ts` `runFifoEngine` 的逐行拷贝（且零测试覆盖），将来必然漂移。已改为复用导出的 `runFifoEngine`，删除重复的 `Lot`/`toCents`/`formatMoney`，并补单测纳入覆盖。
+- **删除死代码**：`fs.rs` 的 `extract_xlsx_markdown`（仅返回报错桩、无任何调用方，编译器 dead_code 警告）已删除。
+- **消除 Excel 单元格格式化重复**：`fs.rs` 中 `extract_spreadsheet` 与 `parse_trade_excel` 内逐字相同的 10 分支 `match cell` 块抽成共享 `cell_to_string`（含单测）。
+- **清理交割单导入的隐私调试日志**：`trade-import.ts` 的 `parseTradeRecordsWithMapping` 移除 9 处 `console.log`（会把含金额/持仓的原始行、列映射刷进控制台；跳过原因已通过返回值 `skipReasons` 展示给用户）。
+- **Rust 错误码契约补全（部分）**：`copy_file`/`copy_directory`/`delete_file`/`rename_file` 报错改为 `[CODE] 中文提示` 格式（WRITE_FAILED / INVALID_PATH / FILE_NOT_FOUND）。
+
+---
+
+## v0.8.4 — 2026-06-28
+
+> 多维度代码审查整改：路径安全、金额精度、写入可靠性、图谱性能。每条均附闭环验证（vitest / tsc / cargo test）。
+
+### 修复（Bug Fix）
+
+- **修复 FIFO 盈亏用前端浮点累加产生漂移**：`trade-stats.ts` 的 `runFifoEngine` 与 `trade-import.ts` 的 `calculateFifoPnL` 两套 FIFO 引擎原先全程用浮点 `costPerShare` 逐股计算，多笔买卖累加后金额会偏移（与项目「FIFO 精度保证」约定不符）。已改为**整数分（cent）全程运算**，仅在边界转回元；批次吃尽时直接取余额避免舍入残留。新增「拆笔卖出无漂移」单测，断言结果严格等于 0。
+- **修复部分写入被缓存成「已完成」永不重试**：`ingest.ts` 中 `writeFileBlocks` 单文件写入失败时 catch 后继续，只要成功 ≥1 个就写 ingest 缓存，导致写到一半（磁盘满/块格式错）被标记完成、下次命中缓存直接跳过。已改为返回 `{written, failed}`，**仅当全部块成功才写缓存**；有失败则活动面板标红提示「N 个写入失败，未缓存，将于下次重试」。
+- **修复 Rust 文件写入非原子**：`fs.rs` 的 `write_file`/`write_binary_file` 原用裸 `fs::write`，崩溃/掉电会留下写到一半的 index.md/log.md。已改为**临时文件 + rename 原子覆盖**（同目录同文件系统，跨平台替换已存在文件；失败时清理临时文件）。
+- **修复路径穿越全链路无校验**：`fs.rs` 的 `write_file`/`write_binary_file`/`create_directory` 原无任何边界检查，而写入路径源自 LLM 生成的标题，`../` 可写出项目目录之外。已新增 `validate_safe_path` 拒绝含 `..` 组件的路径（先归一化分隔符以拦截 `..\`），实现项目约定中此前未落地的 `INVALID_PATH` 错误码。
+- **修复 market_intraday 重型快照进入 git**：`stockmonitor_embedded/.gitignore` 漏排 `data/market_intraday/`，致 150 个分时 JSON（约数百 MB）被跟踪。已补 `data/market_intraday/20*/` 忽略规则（与 `concept_flow/`、`ai_review_packets/` 同构，保留 `.keep` 占位），并 `git rm --cached` 解除跟踪（磁盘文件保留）。
+
+### 改进（Improvement）
+
+- **图谱构建对批量导入做 debounce**：`graph-view.tsx` 中每次 ingest 都 bumpDataVersion，批量导入时若图谱开着会逐文件触发 O(n²) 全量重建。已对 dataVersion 连续变化做 500ms debounce 合并（首次加载仍立即执行、remount 仍取新数据），避免反复重建撞 3000 节点性能红线。
+- **超长源截断不再静默**：`ingest.ts` 中源文件超过 100000 字符被截断时原先无任何提示。已新增 console.warn + 活动面板明确提示「源文件过大，已截断至 100K，尾部未分析」，引导用户拆分后重新导入。
+
+---
+
 ## v0.8.0 — 2026-05-08
 
 ### 修复（Bug Fix）
