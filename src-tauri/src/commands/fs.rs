@@ -756,10 +756,10 @@ pub fn write_binary_file(path: String, contents: Vec<u8>) -> Result<(), String> 
 pub fn list_directory(path: String) -> Result<Vec<FileNode>, String> {
     let p = Path::new(&path);
     if !p.exists() {
-        return Err(format!("Path does not exist: '{}'", path));
+        return Err(format!("FILE_NOT_FOUND 路径不存在: '{}'", path));
     }
     if !p.is_dir() {
-        return Err(format!("Path is not a directory: '{}'", path));
+        return Err(format!("INVALID_PATH 不是目录: '{}'", path));
     }
     let nodes = build_tree(p, 0, 30)?;
     Ok(nodes)
@@ -1042,23 +1042,23 @@ pub fn rename_file(source: String, destination: String) -> Result<(), String> {
 #[tauri::command]
 pub fn read_file_binary(path: String) -> Result<Vec<u8>, String> {
     fs::read(&path)
-        .map_err(|e| format!("Failed to read file '{}': {}", path, e))
+        .map_err(|e| format!("FILE_NOT_FOUND 读取文件失败 '{}': {}", path, e))
 }
 
 /// Parse Excel (.xls/.xlsx/.ods) for trade import, returning rows as strings.
 #[tauri::command]
 pub fn parse_trade_excel(path: String) -> Result<Vec<Vec<String>>, String> {
     let mut workbook = open_workbook_auto(&path)
-        .map_err(|e| format!("Failed to open spreadsheet '{}': {}", path, e))?;
+        .map_err(|e| format!("PARSE_ERROR 打开表格失败 '{}': {}", path, e))?;
 
     let sheet_names = workbook.sheet_names().to_vec();
     if sheet_names.is_empty() {
-        return Err(format!("No sheets found in '{}'", path));
+        return Err(format!("PARSE_ERROR 表格无工作表: '{}'", path));
     }
 
     let range = match workbook.worksheet_range(&sheet_names[0]) {
         Ok(r) => r,
-        Err(e) => return Err(format!("Failed to read sheet in '{}': {}", path, e)),
+        Err(e) => return Err(format!("PARSE_ERROR 读取工作表失败 '{}': {}", path, e)),
     };
 
     let mut rows: Vec<Vec<String>> = Vec::new();

@@ -238,22 +238,22 @@ pub fn open_project(path: String) -> Result<WikiProject, String> {
     let root = Path::new(&path);
 
     if !root.exists() {
-        return Err(format!("Path does not exist: '{}'", path));
+        return Err(format!("FILE_NOT_FOUND 路径不存在: '{}'", path));
     }
     if !root.is_dir() {
-        return Err(format!("Path is not a directory: '{}'", path));
+        return Err(format!("INVALID_PATH 不是目录: '{}'", path));
     }
 
     // Validate that this looks like a wiki project
     if !root.join("schema.md").exists() {
         return Err(format!(
-            "Not a valid wiki project (missing schema.md): '{}'",
+            "PARSE_ERROR 非有效 wiki 项目（缺 schema.md）: '{}'",
             path
         ));
     }
     if !root.join("wiki").is_dir() {
         return Err(format!(
-            "Not a valid wiki project (missing wiki/ directory): '{}'",
+            "PARSE_ERROR 非有效 wiki 项目（缺 wiki/ 目录）: '{}'",
             path
         ));
     }
