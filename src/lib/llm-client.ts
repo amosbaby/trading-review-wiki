@@ -10,6 +10,11 @@ export interface StreamCallbacks {
   onError: (error: Error) => void
 }
 
+export interface StreamResult {
+  ok: boolean
+  error?: Error
+}
+
 const DECODER = new TextDecoder()
 const NATIVE_HTTP_TIMEOUT_MS = 15 * 60 * 1000
 
@@ -92,7 +97,35 @@ function parseLines(chunk: Uint8Array, buffer: string): [string[], string] {
   return [lines, remaining]
 }
 
+/**
+ * 流式对话。返回 { ok, error } 结果对象——调用方据此判断成败，
+ * 无需再回读全局 store 的状态来推断错误（消除该脆弱耦合）。
+ * 仍会调用传入的 onError 回调以兼容既有调用方。
+ */
 export async function streamChat(
+  config: LlmConfig,
+  messages: import("./llm-providers").ChatMessage[],
+  callbacks: StreamCallbacks,
+  signal?: AbortSignal,
+): Promise<StreamResult> {
+  let result: StreamResult = { ok: true }
+  await streamChatImpl(
+    config,
+    messages,
+    {
+      onToken: callbacks.onToken,
+      onDone: callbacks.onDone,
+      onError: (error) => {
+        result = { ok: false, error }
+        callbacks.onError(error)
+      },
+    },
+    signal,
+  )
+  return result
+}
+
+async function streamChatImpl(
   config: LlmConfig,
   messages: import("./llm-providers").ChatMessage[],
   callbacks: StreamCallbacks,

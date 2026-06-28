@@ -4,6 +4,18 @@
 
 ---
 
+## v0.8.7 — 2026-06-28
+
+> 第四轮（按优先级推进 C3/C5/C6）：结构化解析、错误传递、错误码契约。闭环验证（vitest 55 / tsc / cargo test 8）。
+
+### 改进（Improvement）
+
+- **C3 写入解析支持结构化 JSON（双格式）**：抽出纯模块 `src/lib/ingest-parse.ts`，文件块 / review 块解析改为「JSON 优先（`{files, reviews}`，按括号配对提取、容忍 ```json 围栏）+ 分隔符回退」。JSON 格式下连字符 / 分隔符 / 嵌套代码块都不会被误解析。prompt 仍以分隔符为主（多文件长 markdown 内容下更稳），系统现已能消费 JSON，将来切 prompt 为一行改动。含单测。
+- **C5 streamChat 返回结果对象**：`streamChat` 现返回 `{ ok, error }`（保留 onError 回调兼容既有调用方）；`autoIngest` 改用返回值判断成败，不再回读全局 activity store 状态来推断错误——消除该脆弱耦合。
+- **C6 Rust 错误码契约补齐（用户可见入口命令）**：`open_project` / `list_directory` / `parse_trade_excel` / `read_file_binary` 的报错统一为 `[CODE] 中文提示`（FILE_NOT_FOUND / INVALID_PATH / PARSE_ERROR），使前端 `error.split(' ', 2)` 能拿到正确错误码。深层 helper 错误串留作后续低优先清理。
+
+---
+
 ## v0.8.6 — 2026-06-28
 
 > 第三轮（按优先级整治模糊/重复/不优雅）：C1 共享 wikilink 模块 + 中文全角归一；C2 合并 LLM 写入指令、补回交互路径质量；C4 项目根边界校验（canonicalize + 前缀，零前端改动）。闭环验证（vitest 49 / tsc / cargo test 8）。

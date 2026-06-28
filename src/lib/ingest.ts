@@ -4,14 +4,11 @@ import type { LlmConfig } from "@/stores/wiki-store"
 import { useWikiStore } from "@/stores/wiki-store"
 import { useChatStore } from "@/stores/chat-store"
 import { useActivityStore } from "@/stores/activity-store"
-import { useReviewStore, type ReviewItem } from "@/stores/review-store"
+import { useReviewStore } from "@/stores/review-store"
 import { getFileName, normalizePath } from "@/lib/path-utils"
 import { checkIngestCache, saveIngestCache } from "@/lib/ingest-cache"
 import { buildWriteInstructions } from "./ingest-prompts"
-
-// 路径捕获用 [^\n]+? 而非 [^\n-]+?：后者会排除连字符，导致 kebab-case / 日期前缀路径
-// （如 wiki/概念/mean-reversion.md、wiki/sources/2026-06-17-复盘.md）整块静默丢弃、永不写盘。
-const FILE_BLOCK_REGEX = /---FILE:\s*([^\n]+?)\s*---\n([\s\S]*?)---END FILE---/g
+import { parseFileBlocks, parseReviewBlocks } from "./ingest-parse"
 
 export const LANGUAGE_RULE = "## Language Rule\n- ALWAYS match the language of the source document. If the source is in Chinese, write in Chinese. If in English, write in English. Wiki page titles, content, and descriptions should all be in the same language as the source material."
 
@@ -84,7 +81,7 @@ export async function autoIngest(
 
   let analysis = ""
 
-  await streamChat(
+  const analysisResult = await streamChat(
     llmConfig,
     [
       { role: "system", content: buildAnalysisPrompt(purpose, index) },
@@ -100,7 +97,8 @@ export async function autoIngest(
     signal,
   )
 
-  if (useActivityStore.getState().items.find((i) => i.id === activityId)?.status === "error") {
+  // 用 streamChat 返回值判错，不再回读全局 store 状态
+  if (!analysisResult.ok) {
     return []
   }
 
@@ -110,7 +108,7 @@ export async function autoIngest(
 
   let generation = ""
 
-  await streamChat(
+  const generationResult = await streamChat(
     llmConfig,
     [
       { role: "system", content: buildGenerationPrompt(schema, purpose, index, fileName, overview, wikiDirs) },
@@ -139,7 +137,8 @@ export async function autoIngest(
     signal,
   )
 
-  if (useActivityStore.getState().items.find((i) => i.id === activityId)?.status === "error") {
+  // 用 streamChat 返回值判错，不再回读全局 store 状态
+  if (!generationResult.ok) {
     return []
   }
 
@@ -252,11 +251,10 @@ async function writeFileBlocks(
 ): Promise<{ written: string[]; failed: string[] }> {
   const written: string[] = []
   const failed: string[] = []
-  const matches = text.matchAll(FILE_BLOCK_REGEX)
+  // 双格式解析（JSON 优先 / 分隔符回退），见 ingest-parse.ts
+  const { files, suspectedDropped } = parseFileBlocks(text)
 
-  for (const match of matches) {
-    const relativePath = match[1].trim()
-    const content = match[2]
+  for (const { path: relativePath, content } of files) {
     if (!relativePath) continue
 
     const fullPath = `${projectPath}/${relativePath}`
@@ -275,83 +273,15 @@ async function writeFileBlocks(
     }
   }
 
-  // Fail loud：LLM 输出里出现了 ---FILE: 标记但没解析成对应文件块（块格式错误/缺 ---END FILE---/
-  // 分隔符出现在正文里），否则这些内容会静默消失。
-  const markerCount = (text.match(/---FILE:/g) ?? []).length
-  const parsedCount = written.length + failed.length
-  if (markerCount > parsedCount) {
+  // Fail loud：分隔符格式下出现 ---FILE: 标记却没解析成块（缺 ---END FILE--- / 分隔符串进正文），
+  // 否则这些内容会静默消失。
+  if (suspectedDropped > 0) {
     console.warn(
-      `writeFileBlocks: 检测到 ${markerCount} 个 ---FILE: 标记，但仅解析出 ${parsedCount} 个文件块；` +
-        `${markerCount - parsedCount} 个块可能格式错误被丢弃`,
+      `writeFileBlocks: ${suspectedDropped} 个疑似格式错误的文件块被丢弃（---FILE: 标记数多于解析数）`,
     )
   }
 
   return { written, failed }
-}
-
-const REVIEW_BLOCK_REGEX = /---REVIEW:\s*(\w[\w-]*)\s*\|\s*(.+?)\s*---\n([\s\S]*?)---END REVIEW---/g
-
-function parseReviewBlocks(
-  text: string,
-  sourcePath: string,
-): Omit<ReviewItem, "id" | "resolved" | "createdAt">[] {
-  const items: Omit<ReviewItem, "id" | "resolved" | "createdAt">[] = []
-  const matches = text.matchAll(REVIEW_BLOCK_REGEX)
-
-  for (const match of matches) {
-    const rawType = match[1].trim().toLowerCase()
-    const title = match[2].trim()
-    const body = match[3].trim()
-
-    const type = (
-      ["contradiction", "duplicate", "missing-page", "suggestion"].includes(rawType)
-        ? rawType
-        : "confirm"
-    ) as ReviewItem["type"]
-
-    // Parse OPTIONS line
-    const optionsMatch = body.match(/^OPTIONS:\s*(.+)$/m)
-    const options = optionsMatch
-      ? optionsMatch[1].split("|").map((o) => {
-          const label = o.trim()
-          return { label, action: label }
-        })
-      : [
-          { label: "Approve", action: "Approve" },
-          { label: "Skip", action: "Skip" },
-        ]
-
-    // Parse PAGES line
-    const pagesMatch = body.match(/^PAGES:\s*(.+)$/m)
-    const affectedPages = pagesMatch
-      ? pagesMatch[1].split(",").map((p) => p.trim())
-      : undefined
-
-    // Parse SEARCH line (optimized search queries for Deep Research)
-    const searchMatch = body.match(/^SEARCH:\s*(.+)$/m)
-    const searchQueries = searchMatch
-      ? searchMatch[1].split("|").map((q) => q.trim()).filter((q) => q.length > 0)
-      : undefined
-
-    // Description is the body minus OPTIONS, PAGES, and SEARCH lines
-    const description = body
-      .replace(/^OPTIONS:.*$/m, "")
-      .replace(/^PAGES:.*$/m, "")
-      .replace(/^SEARCH:.*$/m, "")
-      .trim()
-
-    items.push({
-      type,
-      title,
-      description,
-      sourcePath,
-      affectedPages,
-      searchQueries,
-      options,
-    })
-  }
-
-  return items
 }
 
 /**
