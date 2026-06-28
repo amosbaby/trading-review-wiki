@@ -2,6 +2,7 @@ configs/secrets/*.json
 configs/local/*.json
 stockmonitor_runtime/
 data/market_snapshot/
+data/market_intraday/20*/
 data/concept_flow/20*/
 data/ai_review_packets/20*/
 data/strategy/*.jsonl
