@@ -1,13 +1,14 @@
 configs/secrets/*.json
 configs/local/*.json
 stockmonitor_runtime/
-data/market_snapshot/
-data/market_intraday/20*/
-data/concept_flow/20*/
-data/ai_review_packets/20*/
-data/strategy/*.jsonl
-data/strategy/*.json
-reports/**/*.md
+# 所有运行时/生成的市场数据（体积大，不入库；仅保留 .keep 目录占位）
+data/**
+!data/**/
+!data/**/.keep
+# LLM 生成的私有知识库内容（大，不入库）
+private_knowledge/
+# 生成的复盘报告
+reports/
 runtime_logs/*.log
 __pycache__/
 *.pyc
