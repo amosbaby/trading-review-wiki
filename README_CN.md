@@ -511,16 +511,29 @@ LLM Wiki 是一个跨平台桌面应用，能将你的文档自动转化为有�
 - **Windows**：`.msi`
 - **Linux**：`.deb` / `.AppImage`
 
-### 从源码构建
+### 从源码运行 —— 一键脚本（推荐）
+
+脚本分两部分：**(1) 检查并安装缺失依赖，(2) 启动应用**。
+
+- **macOS** —— 双击 `start-macos.command`（或终端运行 `./start-macos.command`）
+- **Windows** —— 双击 `start-windows.bat`
+
+脚本会装好 Node.js、Rust、**protoc**（protobuf 编译器，LanceDB 构建需要），并为 StockMonitor 行情后端创建独立的 Python venv（`stockmonitor_embedded/requirements.txt`），随后 `npm install` 并 `npm run tauri dev`。Windows 上若有工具是刚安装的，请重新运行一次脚本以让 `PATH` 生效。
+
+### 手动构建
 
 ```bash
-# 前置条件：Node.js 20+, Rust 1.70+
-git clone https://github.com/nashsu/llm_wiki.git
-cd llm_wiki
+# 前置条件：Node.js 20+, Rust 1.70+, protoc, Python 3（StockMonitor 行情后端用）
+#   macOS：   brew install node protobuf python
+#   Windows： winget install OpenJS.NodeJS.LTS Rustlang.Rustup Google.Protobuf Python.Python.3.12
+git clone <你的仓库地址>
+cd trading-review-wiki
 npm install
 npm run tauri dev      # 开发模式
 npm run tauri build    # 生产构建
 ```
+
+> **protoc** 是 LanceDB 构建的必需项。CI 已在三平台自动安装（`brew` / `apt` / `choco`）；本地构建用上面的一键脚本即可（Windows 上若本地存在 `.protoc/` 也会复用）。
 
 ### Chrome 扩展
 
