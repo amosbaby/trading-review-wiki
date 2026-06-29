@@ -42,3 +42,9 @@ pnpm-debug.log*
 
 # Brainstorm assets (not tracked in source control)
 .superpowers/
+
+# Vendored protoc binary (too large for git) — install protoc instead; see README / one-click scripts
+.protoc/
+
+# Python virtualenv for StockMonitor deps (created by the one-click start scripts)
+.venv/

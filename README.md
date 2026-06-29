@@ -515,16 +515,29 @@ Download from [Releases](https://github.com/nashsu/llm_wiki/releases):
 - **Windows**: `.msi`
 - **Linux**: `.deb` / `.AppImage`
 
-### Build from Source
+### Run from Source — One-Click Scripts (recommended)
+
+Each script has two parts: **(1) check & install missing dependencies, then (2) launch the app**.
+
+- **macOS** — double-click `start-macos.command` (or run `./start-macos.command` in Terminal)
+- **Windows** — double-click `start-windows.bat`
+
+They set up Node.js, Rust, **protoc** (protobuf compiler, required by LanceDB), and an isolated Python venv for the StockMonitor market-data backend (`stockmonitor_embedded/requirements.txt`), run `npm install`, then `npm run tauri dev`. On Windows, if a tool was *just* installed, re-run the script once so the updated `PATH` takes effect.
+
+### Manual Build
 
 ```bash
-# Prerequisites: Node.js 20+, Rust 1.70+
-git clone https://github.com/nashsu/llm_wiki.git
-cd llm_wiki
+# Prerequisites: Node.js 20+, Rust 1.70+, protoc, Python 3 (for the StockMonitor backend)
+#   macOS:   brew install node protobuf python
+#   Windows: winget install OpenJS.NodeJS.LTS Rustlang.Rustup Google.Protobuf Python.Python.3.12
+git clone <your-fork-url>
+cd trading-review-wiki
 npm install
 npm run tauri dev      # Development
 npm run tauri build    # Production build
 ```
+
+> **protoc** is required by the LanceDB build. CI installs it automatically (`brew` / `apt` / `choco`); for local builds the one-click scripts handle it (on Windows they also reuse a bundled `.protoc/` if present).
 
 ### Chrome Extension
 
